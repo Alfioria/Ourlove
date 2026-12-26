@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -459,17 +458,47 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, collection, addDoc, onSnapshot, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Khởi tạo Firebase từ môi trường
+        // Nếu đưa lên GitHub Pages, bạn có thể dán firebaseConfig miễn phí của bạn vào đây để đồng bộ 2 điện thoại:
+        const MANUAL_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyAon2WpLaleZknnItlP3PHwjIFZwMs-nMU",
+            authDomain: "ourhomeloving.firebaseapp.com",
+            projectId: "ourhomeloving",
+            storageBucket: "ourhomeloving.firebasestorage.app",
+            messagingSenderId: "1012896880068",
+            appId: "1:1012896880068:web:829a5ad24eced06735c091",
+            measurementId: "G-GCJ044Z6ZS"
+        };
+
+        // Khởi tạo Firebase an toàn (không bị lỗi khi chạy trên GitHub Pages)
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'lovemeter-app';
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+        let rawConfig = MANUAL_FIREBASE_CONFIG;
+        if (!rawConfig && typeof __firebase_config !== 'undefined' && __firebase_config) {
+            try {
+                rawConfig = JSON.parse(__firebase_config);
+            } catch (e) {
+                console.warn("Không đọc được __firebase_config:", e);
+            }
+        }
+
+        let useCloud = false;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+
+        if (rawConfig && rawConfig.apiKey) {
+            try {
+                const app = initializeApp(rawConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                useCloud = true;
+            } catch (e) {
+                console.error("Lỗi khởi tạo Firebase:", e);
+            }
+        }
 
         // State ứng dụng
-        let currentUser = null;
         let authMode = 'create'; // 'create' hoặc 'join'
         let myEmail = "";
         let roomCode = "";
@@ -482,14 +511,32 @@
         let recordTimerInterval = null;
         let recordSeconds = 0;
 
+        // Kho dữ liệu tạm khi chạy trên GitHub chưa gắn Firebase
+        const memoryStore = {
+            members: {}, // key: `${roomCode}__${email}`
+            messages: {}, // key: roomCode -> []
+            gallery: {}, // key: roomCode -> []
+            dates: {} // key: roomCode -> []
+        };
+
         // Xác thực ban đầu (Rule 3)
         async function initAuth() {
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                await signInWithCustomToken(auth, __initial_auth_token);
-            } else {
-                await signInAnonymously(auth);
+            if (!useCloud) {
+                currentUser = { uid: 'local-demo-user' };
+                return;
             }
-            currentUser = auth.currentUser;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+            } catch (e) {
+                console.error("Auth error:", e);
+                useCloud = false;
+                currentUser = { uid: 'local-demo-user' };
+            }
         }
         initAuth();
 
@@ -564,11 +611,22 @@
         document.getElementById('auth-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!currentUser) {
-                showToast("Đang kết nối, thử lại sau 1 giây...");
-                return;
+                await initAuth();
             }
             myEmail = document.getElementById('input-email').value.trim().toLowerCase();
             roomCode = document.getElementById('input-room').value.trim().toUpperCase();
+
+            if (!useCloud) {
+                showToast("Đang chạy chế độ xem thử trên thiết bị này");
+                const existing = memoryStore.members[`${roomCode}__${myEmail}`];
+                if (existing) {
+                    enterApp();
+                } else {
+                    document.getElementById('screen-auth').classList.add('hidden');
+                    document.getElementById('screen-setup').classList.remove('hidden');
+                }
+                return;
+            }
 
             // Kiểm tra xem email này đã có hồ sơ trong phòng chưa
             const memberDocRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
@@ -589,8 +647,7 @@
             const name = document.getElementById('setup-name').value.trim();
             const birthday = document.getElementById('setup-birthday').value;
 
-            const memberDocRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
-            await setDoc(memberDocRef, {
+            const newProfile = {
                 email: myEmail,
                 name: name,
                 birthday: birthday,
@@ -602,8 +659,16 @@
                 loveLevel: 100,
                 activity: "Mới vào phòng 💕",
                 updatedAt: Date.now()
-            });
+            };
 
+            if (!useCloud) {
+                memoryStore.members[`${roomCode}__${myEmail}`] = newProfile;
+                enterApp();
+                return;
+            }
+
+            const memberDocRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+            await setDoc(memberDocRef, newProfile);
             enterApp();
         });
 
@@ -613,6 +678,11 @@
             document.getElementById('screen-setup').classList.add('hidden');
             document.getElementById('screen-app').classList.remove('hidden');
             document.getElementById('display-room-code').textContent = roomCode;
+
+            if (!useCloud) {
+                syncMemoryUI();
+                return;
+            }
 
             // 1. Lắng nghe thành viên trong phòng
             const membersRef = collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`);
@@ -657,20 +727,35 @@
             }, (err) => console.error("Dates error:", err));
         }
 
-        // Hiển thị thông tin 2 thanh tình cảm & hồ sơ
+        function syncMemoryUI() {
+            myProfile = memoryStore.members[`${roomCode}__${myEmail}`] || null;
+            partnerProfile = null;
+            Object.entries(memoryStore.members).forEach(([k, val]) => {
+                if (k.startsWith(`${roomCode}__`) && val.email !== myEmail) {
+                    partnerProfile = val;
+                }
+            });
+            customDates = memoryStore.dates[roomCode] || [];
+            renderProfiles();
+            renderCalendar();
+            renderMessages(memoryStore.messages[roomCode] || []);
+            renderGallery(memoryStore.gallery[roomCode] || []);
+        }
+
+        // Hiển thị thông tin & thanh tình cảm của hai bạn
         function renderProfiles() {
             if (myProfile) {
                 document.getElementById('me-name').textContent = myProfile.name;
-                const nickEl = document.getElementById('me-nickname');
+                const mNick = document.getElementById('me-nickname');
                 if (myProfile.nickname) {
-                    nickEl.textContent = myProfile.nickname;
-                    nickEl.classList.remove('hidden');
-                } else nickEl.classList.add('hidden');
+                    mNick.textContent = myProfile.nickname;
+                    mNick.classList.remove('hidden');
+                } else mNick.classList.add('hidden');
 
                 document.getElementById('me-avatar').src = myProfile.avatar || "https://placehold.co/100x100/FFFFFF/E5E7EB?text=+";
-                document.getElementById('me-activity').innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span><span>${myProfile.activity || "Chưa cập nhật"}</span>`;
-                document.getElementById('me-love-slider').value = myProfile.loveLevel;
+                document.getElementById('me-activity').innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span><span>${myProfile.activity || "Chưa cập nhật trạng thái"}</span>`;
                 document.getElementById('me-love-val').textContent = `${myProfile.loveLevel}%`;
+                document.getElementById('me-love-slider').value = myProfile.loveLevel;
                 document.getElementById('me-love-status').textContent = getLoveStatusText(myProfile.loveLevel);
                 document.getElementById('me-home-likes').textContent = myProfile.likes || "Chưa cập nhật";
                 document.getElementById('me-home-dislikes').textContent = myProfile.dislikes || "Chưa cập nhật";
@@ -705,6 +790,11 @@
 
         window.saveLoveLevel = async function(val) {
             if (!myProfile) return;
+            if (!useCloud) {
+                myProfile.loveLevel = Number(val);
+                myProfile.updatedAt = Date.now();
+                return;
+            }
             const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
             await setDoc(ref, { loveLevel: Number(val), updatedAt: Date.now() }, { merge: true });
         }
@@ -716,6 +806,14 @@
             const wordCount = val.split(/\s+/).length;
             if (wordCount > 50) {
                 showToast(`Tối đa 50 từ thôi nhé! (Hiện tại: ${wordCount} từ)`);
+                return;
+            }
+            if (!useCloud) {
+                myProfile.activity = val;
+                myProfile.updatedAt = Date.now();
+                renderProfiles();
+                document.getElementById('quick-activity-input').value = "";
+                showToast("Đã cập nhật trạng thái!");
                 return;
             }
             const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
@@ -746,15 +844,23 @@
         }
 
         window.saveMyProfile = async function() {
-            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
-            await setDoc(ref, {
+            const updates = {
                 avatar: tempAvatarBase64,
                 nickname: document.getElementById('edit-nickname').value.trim(),
                 likes: document.getElementById('edit-likes').value.trim(),
                 dislikes: document.getElementById('edit-dislikes').value.trim(),
                 dream: document.getElementById('edit-dream').value.trim(),
                 updatedAt: Date.now()
-            }, { merge: true });
+            };
+            if (!useCloud) {
+                Object.assign(myProfile, updates);
+                renderProfiles();
+                closeModal('modal-edit-profile');
+                showToast("Đã lưu hồ sơ!");
+                return;
+            }
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+            await setDoc(ref, updates, { merge: true });
             closeModal('modal-edit-profile');
             showToast("Đã lưu hồ sơ!");
         }
@@ -785,26 +891,40 @@
             const text = input.value.trim();
             if (!text) return;
             input.value = "";
-            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), {
+            const msgObj = {
                 senderEmail: myEmail,
                 senderName: myProfile.name,
                 type: 'text',
                 content: text,
                 createdAt: Date.now()
-            });
+            };
+            if (!useCloud) {
+                memoryStore.messages[roomCode] = memoryStore.messages[roomCode] || [];
+                memoryStore.messages[roomCode].push(msgObj);
+                renderMessages(memoryStore.messages[roomCode]);
+                return;
+            }
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), msgObj);
         }
 
         // Gửi hình ảnh trong chat
         window.sendChatImage = function(input) {
             if (input.files && input.files[0]) {
                 compressImage(input.files[0], 500, async (base64) => {
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), {
+                    const msgObj = {
                         senderEmail: myEmail,
                         senderName: myProfile.name,
                         type: 'image',
                         content: base64,
                         createdAt: Date.now()
-                    });
+                    };
+                    if (!useCloud) {
+                        memoryStore.messages[roomCode] = memoryStore.messages[roomCode] || [];
+                        memoryStore.messages[roomCode].push(msgObj);
+                        renderMessages(memoryStore.messages[roomCode]);
+                        return;
+                    }
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), msgObj);
                 });
                 input.value = "";
             }
@@ -849,13 +969,20 @@
                 const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
                 const reader = new FileReader();
                 reader.onloadend = async () => {
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), {
+                    const msgObj = {
                         senderEmail: myEmail,
                         senderName: myProfile.name,
                         type: 'audio',
                         content: reader.result,
                         createdAt: Date.now()
-                    });
+                    };
+                    if (!useCloud) {
+                        memoryStore.messages[roomCode] = memoryStore.messages[roomCode] || [];
+                        memoryStore.messages[roomCode].push(msgObj);
+                        renderMessages(memoryStore.messages[roomCode]);
+                        return;
+                    }
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), msgObj);
                 };
                 reader.readAsDataURL(audioBlob);
                 mediaRecorder.stream.getTracks().forEach(t => t.stop());
@@ -925,13 +1052,23 @@
                 return;
             }
             const [, month, day] = dateVal.split('-');
-            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_dates`), {
+            const dateObj = {
                 title: title,
                 month: Number(month),
                 day: Number(day),
                 dateStr: `${day}/${month}`,
                 createdAt: Date.now()
-            });
+            };
+            if (!useCloud) {
+                memoryStore.dates[roomCode] = memoryStore.dates[roomCode] || [];
+                memoryStore.dates[roomCode].push(dateObj);
+                customDates = memoryStore.dates[roomCode];
+                renderCalendar();
+                closeModal('modal-add-date');
+                showToast("Đã thêm vào lịch chung!");
+                return;
+            }
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_dates`), dateObj);
             closeModal('modal-add-date');
             showToast("Đã thêm vào lịch chung!");
         }
@@ -997,11 +1134,19 @@
         window.uploadGalleryPhoto = function(input) {
             if (input.files && input.files[0]) {
                 compressImage(input.files[0], 600, async (base64) => {
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_gallery`), {
+                    const photoObj = {
                         url: base64,
                         uploader: myProfile.name,
                         createdAt: Date.now()
-                    });
+                    };
+                    if (!useCloud) {
+                        memoryStore.gallery[roomCode] = memoryStore.gallery[roomCode] || [];
+                        memoryStore.gallery[roomCode].unshift(photoObj);
+                        renderGallery(memoryStore.gallery[roomCode]);
+                        showToast("Đã thêm ảnh vào thư viện chung!");
+                        return;
+                    }
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_gallery`), photoObj);
                     showToast("Đã thêm ảnh vào thư viện chung!");
                 });
                 input.value = "";
