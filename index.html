@@ -1,0 +1,946 @@
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoveSync - Không Gian Của Hai Đứa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fff5f7 0%, #f3e8ff 100%);
+            min-height: 100vh;
+        }
+        /* Custom range slider for affection meters */
+        input[type=range].affection-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 12px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type=range].affection-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #ec4899;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(236, 72, 153, 0.4);
+            transition: transform 0.15s ease;
+        }
+        input[type=range].affection-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range].affection-slider.partner-slider::-webkit-slider-thumb {
+            border-color: #a855f7;
+            box-shadow: 0 2px 8px rgba(168, 85, 247, 0.4);
+        }
+        .chat-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background: #fbcfe8;
+            border-radius: 10px;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        .recording-dot::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background-color: #ef4444;
+            animation: pulse-ring 1.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Custom Toast / Message Box (No alert/confirm) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 bg-white/90 backdrop-blur-sm z-40 flex flex-col items-center justify-center">
+        <div class="w-12 h-12 rounded-full border-4 border-pink-200 border-t-pink-500 animate-spin mb-4"></div>
+        <p class="text-pink-600 font-medium">Đang kết nối không gian yêu thương...</p>
+    </div>
+
+    <!-- ================= 1. AUTH VIEW (Email Login / Register) ================= -->
+    <div id="auth-view" class="hidden min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white/90 backdrop-blur-md w-full max-w-md rounded-3xl shadow-xl p-8 border border-pink-100">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-gradient-to-tr from-pink-500 to-purple-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-pink-200">
+                    <i data-lucide="heart" class="w-8 h-8 text-white fill-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">LoveSync</h1>
+                <p class="text-slate-500 text-sm mt-1">Đăng nhập bằng email để giữ kết nối không bị thất lạc</p>
+            </div>
+
+            <div class="flex bg-slate-100 p-1 rounded-xl mb-6">
+                <button id="tab-login" class="flex-1 py-2 text-sm font-medium rounded-lg bg-white text-pink-600 shadow-sm transition">Đăng nhập</button>
+                <button id="tab-register" class="flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-700 transition">Đăng ký mới</button>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Email của bạn</label>
+                    <input type="email" id="auth-email" required placeholder="ban@example.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-pink-400 focus:ring-2 focus:ring-pink-100 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
+                    <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-pink-400 focus:ring-2 focus:ring-pink-100 outline-none transition">
+                </div>
+                <button type="submit" id="auth-submit-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 text-white font-semibold shadow-lg shadow-pink-200 hover:opacity-95 active:scale-[0.99] transition">
+                    Đăng nhập
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 2. ROOM & SETUP VIEW (Pair with Room Code) ================= -->
+    <div id="setup-view" class="hidden min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white/90 backdrop-blur-md w-full max-w-md rounded-3xl shadow-xl p-8 border border-pink-100">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-slate-800">Bước vào phòng đôi</h2>
+                <button id="logout-from-setup" class="text-xs text-slate-400 hover:text-pink-500">Đăng xuất</button>
+            </div>
+            <p class="text-sm text-slate-500 mb-6">Tự điền tên và ngày sinh của chính bạn để tạo hồ sơ trắng tinh, sau đó tạo hoặc nhập mã phòng để kết nối với người ấy.</p>
+
+            <form id="setup-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Tên của bạn</label>
+                    <input type="text" id="setup-name" required placeholder="Nhập tên của bạn..." class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-pink-400 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Ngày sinh của bạn</label>
+                    <input type="date" id="setup-birthday" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-pink-400 outline-none">
+                </div>
+
+                <div class="pt-4 border-t border-slate-100">
+                    <label class="block text-xs font-medium text-slate-600 mb-2">Bạn muốn:</label>
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <button type="button" id="btn-mode-create" class="py-2.5 rounded-xl border-2 border-pink-500 bg-pink-50 text-pink-600 text-sm font-semibold">Tạo phòng mới</button>
+                        <button type="button" id="btn-mode-join" class="py-2.5 rounded-xl border-2 border-slate-200 text-slate-500 text-sm font-semibold">Nhập mã phòng</button>
+                    </div>
+                    <div id="join-code-wrapper" class="hidden">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Mã phòng của người ấy (6 ký tự)</label>
+                        <input type="text" id="setup-room-code" maxlength="6" placeholder="VD: AB12CD" class="w-full px-4 py-3 rounded-xl border border-slate-200 uppercase tracking-widest text-center font-bold text-lg focus:border-purple-400 outline-none">
+                    </div>
+                </div>
+
+                <button type="submit" id="setup-submit-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 text-white font-semibold shadow-lg shadow-pink-200 hover:opacity-95 transition">
+                    Tạo phòng & Bắt đầu
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 3. MAIN APP DASHBOARD ================= -->
+    <div id="app-view" class="hidden max-w-4xl mx-auto p-3 sm:p-6 pb-20 space-y-5">
+        
+        <!-- Header Bar -->
+        <header class="bg-white/85 backdrop-blur-md rounded-2xl p-4 shadow-sm border border-pink-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-tr from-pink-500 to-purple-500 rounded-xl flex items-center justify-center shadow-md">
+                    <i data-lucide="heart" class="w-5 h-5 text-white fill-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-800 leading-tight">LoveSync Room</h1>
+                    <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                        <span>Mã phòng:</span>
+                        <button id="copy-room-code" class="font-mono font-bold text-pink-600 bg-pink-50 px-2 py-0.5 rounded-md hover:bg-pink-100 transition flex items-center gap-1" title="Bấm để sao chép">
+                            <span id="display-room-code">------</span>
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-open-calendar" class="p-2.5 rounded-xl bg-purple-50 text-purple-600 hover:bg-purple-100 transition flex items-center gap-1.5 text-sm font-medium">
+                    <i data-lucide="calendar-heart" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Lịch & Sự kiện</span>
+                </button>
+                <button id="btn-logout" class="p-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition" title="Đăng xuất">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dual Affection Meters + Profiles Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- MY CARD -->
+            <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-pink-100 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center gap-3.5">
+                            <!-- Blank White Avatar by default -->
+                            <div id="my-avatar-box" class="w-16 h-16 rounded-full bg-white border-2 border-dashed border-pink-300 flex items-center justify-center overflow-hidden shadow-inner text-2xl shrink-0"></div>
+                            <div>
+                                <h2 id="my-name" class="font-bold text-lg text-slate-800">Tên của bạn</h2>
+                                <p id="my-nickname" class="text-xs text-pink-500 font-medium hidden"></p>
+                                <p class="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                                    <i data-lucide="cake" class="w-3 h-3"></i>
+                                    <span id="my-birthday">--/--/----</span>
+                                </p>
+                            </div>
+                        </div>
+                        <button id="btn-edit-my-profile" class="p-2 rounded-xl bg-pink-50 text-pink-600 hover:bg-pink-100 transition text-xs font-medium flex items-center gap-1">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Sửa
+                        </button>
+                    </div>
+
+                    <!-- Hobbies & Dislikes (Blank until edited) -->
+                    <div id="my-details" class="text-xs text-slate-500 space-y-1 mb-4 hidden bg-pink-50/50 p-3 rounded-xl">
+                        <p id="my-hobbies-text" class="hidden"></p>
+                        <p id="my-dislikes-text" class="hidden"></p>
+                    </div>
+
+                    <!-- Live Activity Status Selector -->
+                    <div class="mb-5">
+                        <label class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 mb-1.5 block">Trạng thái của tôi</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="my-status-input" placeholder="VD: Đi chơi với bạn, Đang làm việc..." class="flex-1 text-sm px-3 py-2 rounded-xl border border-slate-200 focus:border-pink-400 outline-none bg-slate-50/50">
+                            <button id="btn-save-status" class="px-3 py-2 bg-pink-500 text-white rounded-xl text-xs font-semibold hover:bg-pink-600 transition shrink-0">Cập nhật</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- My Affection Meter -->
+                <div class="pt-3 border-t border-pink-50">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-semibold text-pink-600 flex items-center gap-1">
+                            <i data-lucide="heart" class="w-3.5 h-3.5 fill-pink-500"></i> Thanh tình cảm của tôi
+                        </span>
+                        <span id="my-affection-val" class="text-sm font-bold text-pink-600 bg-pink-50 px-2.5 py-0.5 rounded-full">50%</span>
+                    </div>
+                    <input type="range" id="my-affection-slider" min="0" max="100" value="50" class="affection-slider" style="background: linear-gradient(to right, #ec4899 50%, #fce7f3 50%);">
+                </div>
+            </div>
+
+            <!-- PARTNER CARD -->
+            <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-purple-100 flex flex-col justify-between relative overflow-hidden">
+                <div id="partner-waiting-overlay" class="absolute inset-0 bg-white/85 backdrop-blur-sm z-10 flex flex-col items-center justify-center p-6 text-center">
+                    <div class="w-14 h-14 rounded-full bg-purple-50 flex items-center justify-center mb-3">
+                        <i data-lucide="user-plus" class="w-6 h-6 text-purple-400"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-700 mb-1">Đang chờ người ấy vào phòng...</h3>
+                    <p class="text-xs text-slate-500 mb-3">Gửi mã phòng <strong class="text-purple-600 font-mono" id="waiting-room-code">------</strong> cho người ấy đăng nhập bằng email riêng và tự điền hồ sơ nhé!</p>
+                </div>
+
+                <div>
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center gap-3.5">
+                            <!-- Blank White Avatar by default -->
+                            <div id="partner-avatar-box" class="w-16 h-16 rounded-full bg-white border-2 border-dashed border-purple-300 flex items-center justify-center overflow-hidden shadow-inner text-2xl shrink-0"></div>
+                            <div>
+                                <h2 id="partner-name" class="font-bold text-lg text-slate-800">Người ấy</h2>
+                                <p id="partner-nickname" class="text-xs text-purple-500 font-medium hidden"></p>
+                                <p class="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                                    <i data-lucide="cake" class="w-3 h-3"></i>
+                                    <span id="partner-birthday">--/--/----</span>
+                                </p>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-purple-50 text-purple-600 text-[11px] font-semibold">Người ấy</span>
+                    </div>
+
+                    <!-- Partner Hobbies & Dislikes -->
+                    <div id="partner-details" class="text-xs text-slate-500 space-y-1 mb-4 hidden bg-purple-50/50 p-3 rounded-xl">
+                        <p id="partner-hobbies-text" class="hidden"></p>
+                        <p id="partner-dislikes-text" class="hidden"></p>
+                    </div>
+
+                    <!-- Partner Live Activity Status -->
+                    <div class="mb-5">
+                        <label class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 mb-1.5 block">Trạng thái hiện tại</label>
+                        <div class="px-3.5 py-2.5 rounded-xl bg-purple-50/70 border border-purple-100 text-sm text-purple-800 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-green-400 shrink-0"></span>
+                            <span id="partner-status-display" class="truncate">Chưa cập nhật trạng thái</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Partner Affection Meter (Read-only view) -->
+                <div class="pt-3 border-t border-purple-50">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-semibold text-purple-600 flex items-center gap-1">
+                            <i data-lucide="heart" class="w-3.5 h-3.5 fill-purple-500"></i> Thanh tình cảm của người ấy
+                        </span>
+                        <span id="partner-affection-val" class="text-sm font-bold text-purple-600 bg-purple-50 px-2.5 py-0.5 rounded-full">50%</span>
+                    </div>
+                    <input type="range" id="partner-affection-slider" min="0" max="100" value="50" disabled class="affection-slider partner-slider opacity-90 cursor-not-allowed" style="background: linear-gradient(to right, #a855f7 50%, #f3e8ff 50%);">
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Important Date Banner -->
+        <div id="upcoming-event-banner" class="bg-gradient-to-r from-pink-500 to-purple-500 rounded-2xl p-4 text-white shadow-md flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
+                    <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider text-pink-100 font-semibold">Sự kiện sắp tới</p>
+                    <p id="upcoming-event-text" class="text-sm font-semibold">Đang kiểm tra lịch...</p>
+                </div>
+            </div>
+            <button id="btn-banner-calendar" class="px-3 py-1.5 bg-white/20 hover:bg-white/30 rounded-xl text-xs font-medium transition shrink-0">Xem lịch</button>
+        </div>
+
+        <!-- Chat & Voice Notes Section -->
+        <section class="bg-white/90 backdrop-blur-md rounded-3xl shadow-sm border border-pink-100 overflow-hidden flex flex-col" style="height: 460px;">
+            <div class="px-5 py-3.5 border-b border-pink-50 flex items-center justify-between bg-white">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="message-circle-heart" class="w-5 h-5 text-pink-500"></i>
+                    <h3 class="font-bold text-slate-800 text-sm">Khung tin nhắn & Ghi âm của hai đứa</h3>
+                </div>
+                <span class="text-[11px] text-slate-400">Tự động cập nhật</span>
+            </div>
+
+            <!-- Messages List -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 chat-scroll bg-slate-50/40">
+                <div class="text-center text-xs text-slate-400 py-8">Hãy gửi tin nhắn hoặc ghi âm đầu tiên cho người ấy nhé!</div>
+            </div>
+
+            <!-- Recording Indicator -->
+            <div id="recording-bar" class="hidden px-4 py-2 bg-red-50 border-t border-red-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5 text-red-600 text-xs font-semibold">
+                    <span class="relative w-3 h-3 rounded-full bg-red-500 recording-dot"></span>
+                    <span>Đang ghi âm... <span id="recording-timer">00:00</span></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-cancel-record" class="px-2.5 py-1 text-xs text-slate-600 hover:bg-white rounded-lg">Hủy</button>
+                    <button id="btn-stop-send-record" class="px-3 py-1 bg-red-500 text-white text-xs font-semibold rounded-lg hover:bg-red-600">Gửi ghi âm</button>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-3 bg-white border-t border-pink-50 flex items-center gap-2">
+                <button id="btn-start-record" class="p-3 rounded-xl bg-pink-50 text-pink-600 hover:bg-pink-100 transition shrink-0" title="Gửi ghi âm giọng nói">
+                    <i data-lucide="mic" class="w-5 h-5"></i>
+                </button>
+                <input type="text" id="chat-input" placeholder="Nhập tin nhắn yêu thương..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-pink-300 outline-none text-sm transition">
+                <button id="btn-send-chat" class="p-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow-md hover:opacity-95 transition shrink-0">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- ================= MODAL: EDIT MY PROFILE ================= -->
+    <div id="modal-edit-profile" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-800">Chỉnh sửa hồ sơ của bạn</h3>
+                <button id="close-edit-profile" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="edit-profile-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-2">Chọn Avatar (hoặc dán link ảnh / emoji)</label>
+                    <div class="flex flex-wrap gap-2 mb-2" id="avatar-emoji-picker">
+                        <button type="button" data-emoji="" class="w-10 h-10 rounded-full border-2 border-dashed border-slate-300 bg-white text-xs text-slate-400 hover:border-pink-400" title="Để trắng">Trắng</button>
+                        <button type="button" data-emoji="🐱" class="w-10 h-10 rounded-full border border-slate-200 bg-slate-50 text-xl hover:border-pink-400">🐱</button>
+                        <button type="button" data-emoji="🐶" class="w-10 h-10 rounded-full border border-slate-200 bg-slate-50 text-xl hover:border-pink-400">🐶</button>
+                        <button type="button" data-emoji="🐰" class="w-10 h-10 rounded-full border border-slate-200 bg-slate-50 text-xl hover:border-pink-400">🐰</button>
+                        <button type="button" data-emoji="🧸" class="w-10 h-10 rounded-full border border-slate-200 bg-slate-50 text-xl hover:border-pink-400">🧸</button>
+                        <button type="button" data-emoji="🌸" class="w-10 h-10 rounded-full border border-slate-200 bg-slate-50 text-xl hover:border-pink-400">🌸</button>
+                        <button type="button" data-emoji="😎" class="w-10 h-10 rounded-full border border-slate-200 bg-slate-50 text-xl hover:border-pink-400">😎</button>
+                    </div>
+                    <input type="text" id="edit-avatar-input" placeholder="Emoji hoặc URL ảnh (https://...)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-pink-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Biệt danh</label>
+                    <input type="text" id="edit-nickname" placeholder="VD: Bé Mèo, Anh Yêu..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-pink-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Sở thích</label>
+                    <textarea id="edit-hobbies" rows="2" placeholder="VD: Uống trà sữa, xem phim, đi dạo..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-pink-400"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Sở ghét</label>
+                    <textarea id="edit-dislikes" rows="2" placeholder="VD: Hành lá, chờ đợi, trời mưa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-pink-400"></textarea>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-pink-500 text-white font-semibold hover:bg-pink-600 transition">Lưu hồ sơ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: CALENDAR & IMPORTANT DATES ================= -->
+    <div id="modal-calendar" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="calendar-heart" class="w-5 h-5 text-purple-500"></i> Lịch & Ngày Quan Trọng
+                </h3>
+                <button id="close-calendar" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">Tự động đếm ngược sinh nhật của hai đứa và các ngày lễ lớn trong năm.</p>
+            <div id="calendar-events-list" class="space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- ================= FIREBASE & APP LOGIC ================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase config for project ourlove-56a41
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ourlove-56a41';
+        const firebaseConfig = {
+            apiKey: "AIzaSyCJzHhmVk5cJhmtB9RFVoZwCIm_o_LoUAI",
+            authDomain: "ourlove-56a41.firebaseapp.com",
+            projectId: "ourlove-56a41",
+            storageBucket: "ourlove-56a41.firebasestorage.app",
+            messagingSenderId: "626184800181",
+            appId: "1:626184800181:web:80d3f2253bffc3b4927bfc",
+            measurementId: "G-V807DBDM0J"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let currentRoomCode = null;
+        let roomData = null;
+        let unsubRoom = null;
+        let unsubMessages = null;
+        let authMode = 'login';
+        let setupMode = 'create';
+
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let recordInterval = null;
+        let recordSeconds = 0;
+
+        const views = {
+            loading: document.getElementById('loading-screen'),
+            auth: document.getElementById('auth-view'),
+            setup: document.getElementById('setup-view'),
+            app: document.getElementById('app-view')
+        };
+
+        function showView(name) {
+            Object.values(views).forEach(el => el.classList.add('hidden'));
+            views[name].classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-emerald-500' : 'bg-slate-800';
+            toast.className = `${bg} text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg pointer-events-auto transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+            return code;
+        }
+
+        function formatBirthday(dateStr) {
+            if (!dateStr) return '--/--/----';
+            const [y, m, d] = dateStr.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                currentUser = null;
+                currentRoomCode = null;
+                if (unsubRoom) unsubRoom();
+                if (unsubMessages) unsubMessages();
+                showView('auth');
+                return;
+            }
+            currentUser = user;
+            try {
+                const userRef = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'info');
+                const userSnap = await getDoc(userRef);
+                if (userSnap.exists() && userSnap.data().roomCode) {
+                    currentRoomCode = userSnap.data().roomCode;
+                    subscribeToRoom(currentRoomCode);
+                    showView('app');
+                } else {
+                    showView('setup');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi tải dữ liệu tài khoản', 'error');
+                showView('setup');
+            }
+        });
+
+        document.getElementById('tab-login').addEventListener('click', () => {
+            authMode = 'login';
+            document.getElementById('tab-login').className = 'flex-1 py-2 text-sm font-medium rounded-lg bg-white text-pink-600 shadow-sm transition';
+            document.getElementById('tab-register').className = 'flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-700 transition';
+            document.getElementById('auth-submit-btn').textContent = 'Đăng nhập';
+        });
+        document.getElementById('tab-register').addEventListener('click', () => {
+            authMode = 'register';
+            document.getElementById('tab-register').className = 'flex-1 py-2 text-sm font-medium rounded-lg bg-white text-pink-600 shadow-sm transition';
+            document.getElementById('tab-login').className = 'flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-700 transition';
+            document.getElementById('auth-submit-btn').textContent = 'Tạo tài khoản mới';
+        });
+
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            try {
+                if (authMode === 'login') {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    showToast('Đăng nhập thành công!', 'success');
+                } else {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                    showToast('Đăng ký thành công!', 'success');
+                }
+            } catch (err) {
+                showToast(err.message.includes('invalid-credential') ? 'Sai email hoặc mật khẩu' : 'Lỗi: ' + err.message, 'error');
+            }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', () => signOut(auth));
+        document.getElementById('logout-from-setup').addEventListener('click', () => signOut(auth));
+
+        document.getElementById('btn-mode-create').addEventListener('click', () => {
+            setupMode = 'create';
+            document.getElementById('btn-mode-create').className = 'py-2.5 rounded-xl border-2 border-pink-500 bg-pink-50 text-pink-600 text-sm font-semibold';
+            document.getElementById('btn-mode-join').className = 'py-2.5 rounded-xl border-2 border-slate-200 text-slate-500 text-sm font-semibold';
+            document.getElementById('join-code-wrapper').classList.add('hidden');
+            document.getElementById('setup-submit-btn').textContent = 'Tạo phòng & Bắt đầu';
+        });
+        document.getElementById('btn-mode-join').addEventListener('click', () => {
+            setupMode = 'join';
+            document.getElementById('btn-mode-join').className = 'py-2.5 rounded-xl border-2 border-purple-500 bg-purple-50 text-purple-600 text-sm font-semibold';
+            document.getElementById('btn-mode-create').className = 'py-2.5 rounded-xl border-2 border-slate-200 text-slate-500 text-sm font-semibold';
+            document.getElementById('join-code-wrapper').classList.remove('hidden');
+            document.getElementById('setup-submit-btn').textContent = 'Vào phòng';
+        });
+
+        document.getElementById('setup-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const name = document.getElementById('setup-name').value.trim();
+            const birthday = document.getElementById('setup-birthday').value;
+
+            const myProfileData = {
+                uid: currentUser.uid,
+                email: currentUser.email,
+                name,
+                birthday,
+                avatar: '',
+                nickname: '',
+                hobbies: '',
+                dislikes: '',
+                status: '',
+                affection: 50
+            };
+
+            try {
+                let code = '';
+                if (setupMode === 'create') {
+                    code = generateRoomCode();
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'lovesync_rooms', code);
+                    await setDoc(roomRef, {
+                        code,
+                        members: [currentUser.uid],
+                        profiles: { [currentUser.uid]: myProfileData },
+                        createdAt: Date.now()
+                    });
+                } else {
+                    code = document.getElementById('setup-room-code').value.trim().toUpperCase();
+                    if (code.length !== 6) {
+                        showToast('Vui lòng nhập đủ 6 ký tự mã phòng', 'error');
+                        return;
+                    }
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'lovesync_rooms', code);
+                    const snap = await getDoc(roomRef);
+                    if (!snap.exists()) {
+                        showToast('Không tìm thấy phòng với mã này!', 'error');
+                        return;
+                    }
+                    const data = snap.data();
+                    if (data.members.length >= 2 && !data.members.includes(currentUser.uid)) {
+                        showToast('Phòng này đã đủ 2 người rồi!', 'error');
+                        return;
+                    }
+                    const updatedMembers = data.members.includes(currentUser.uid) ? data.members : [...data.members, currentUser.uid];
+                    const updatedProfiles = { ...data.profiles, [currentUser.uid]: myProfileData };
+                    await updateDoc(roomRef, { members: updatedMembers, profiles: updatedProfiles });
+                }
+
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info'), { roomCode: code });
+                currentRoomCode = code;
+                subscribeToRoom(code);
+                showView('app');
+                showToast('Đã vào phòng thành công!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi khi thiết lập phòng: ' + err.message, 'error');
+            }
+        });
+
+        function renderAvatar(container, avatarVal) {
+            container.innerHTML = '';
+            if (!avatarVal) {
+                container.className = container.className.replace('border-solid', 'border-dashed');
+                return;
+            }
+            if (avatarVal.startsWith('http')) {
+                const img = document.createElement('img');
+                img.src = avatarVal;
+                img.className = 'w-full h-full object-cover';
+                img.onerror = () => { container.innerHTML = ''; };
+                container.appendChild(img);
+            } else {
+                container.textContent = avatarVal;
+            }
+        }
+
+        function subscribeToRoom(code) {
+            document.getElementById('display-room-code').textContent = code;
+            document.getElementById('waiting-room-code').textContent = code;
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'lovesync_rooms', code);
+            if (unsubRoom) unsubRoom();
+            unsubRoom = onSnapshot(roomRef, (snap) => {
+                if (!snap.exists()) return;
+                roomData = snap.data();
+                const profiles = roomData.profiles || {};
+                const myProfile = profiles[currentUser.uid];
+                const partnerUid = (roomData.members || []).find(id => id !== currentUser.uid);
+                const partnerProfile = partnerUid ? profiles[partnerUid] : null;
+
+                if (myProfile) {
+                    document.getElementById('my-name').textContent = myProfile.name || 'Bạn';
+                    document.getElementById('my-birthday').textContent = formatBirthday(myProfile.birthday);
+                    renderAvatar(document.getElementById('my-avatar-box'), myProfile.avatar);
+
+                    const nickEl = document.getElementById('my-nickname');
+                    if (myProfile.nickname) { nickEl.textContent = `"${myProfile.nickname}"`; nickEl.classList.remove('hidden'); }
+                    else nickEl.classList.add('hidden');
+
+                    const detailsBox = document.getElementById('my-details');
+                    const hEl = document.getElementById('my-hobbies-text');
+                    const dEl = document.getElementById('my-dislikes-text');
+                    if (myProfile.hobbies || myProfile.dislikes) {
+                        detailsBox.classList.remove('hidden');
+                        if (myProfile.hobbies) { hEl.textContent = '💖 Thích: ' + myProfile.hobbies; hEl.classList.remove('hidden'); } else hEl.classList.add('hidden');
+                        if (myProfile.dislikes) { dEl.textContent = '💔 Ghét: ' + myProfile.dislikes; dEl.classList.remove('hidden'); } else dEl.classList.add('hidden');
+                    } else detailsBox.classList.add('hidden');
+
+                    if (document.activeElement !== document.getElementById('my-status-input')) {
+                        document.getElementById('my-status-input').value = myProfile.status || '';
+                    }
+
+                    const aff = myProfile.affection ?? 50;
+                    const mySlider = document.getElementById('my-affection-slider');
+                    mySlider.value = aff;
+                    mySlider.style.background = `linear-gradient(to right, #ec4899 ${aff}%, #fce7f3 ${aff}%)`;
+                    document.getElementById('my-affection-val').textContent = aff + '%';
+                }
+
+                const waitOverlay = document.getElementById('partner-waiting-overlay');
+                if (partnerProfile) {
+                    waitOverlay.classList.add('hidden');
+                    document.getElementById('partner-name').textContent = partnerProfile.name || 'Người ấy';
+                    document.getElementById('partner-birthday').textContent = formatBirthday(partnerProfile.birthday);
+                    renderAvatar(document.getElementById('partner-avatar-box'), partnerProfile.avatar);
+
+                    const nickEl = document.getElementById('partner-nickname');
+                    if (partnerProfile.nickname) { nickEl.textContent = `"${partnerProfile.nickname}"`; nickEl.classList.remove('hidden'); }
+                    else nickEl.classList.add('hidden');
+
+                    const detailsBox = document.getElementById('partner-details');
+                    const hEl = document.getElementById('partner-hobbies-text');
+                    const dEl = document.getElementById('partner-dislikes-text');
+                    if (partnerProfile.hobbies || partnerProfile.dislikes) {
+                        detailsBox.classList.remove('hidden');
+                        if (partnerProfile.hobbies) { hEl.textContent = '💖 Thích: ' + partnerProfile.hobbies; hEl.classList.remove('hidden'); } else hEl.classList.add('hidden');
+                        if (partnerProfile.dislikes) { dEl.textContent = '💔 Ghét: ' + partnerProfile.dislikes; dEl.classList.remove('hidden'); } else dEl.classList.add('hidden');
+                    } else detailsBox.classList.add('hidden');
+
+                    document.getElementById('partner-status-display').textContent = partnerProfile.status || 'Chưa cập nhật trạng thái';
+
+                    const pAff = partnerProfile.affection ?? 50;
+                    const pSlider = document.getElementById('partner-affection-slider');
+                    pSlider.value = pAff;
+                    pSlider.style.background = `linear-gradient(to right, #a855f7 ${pAff}%, #f3e8ff ${pAff}%)`;
+                    document.getElementById('partner-affection-val').textContent = pAff + '%';
+                } else {
+                    waitOverlay.classList.remove('hidden');
+                }
+
+                updateCalendar(myProfile, partnerProfile);
+            }, (err) => console.error('Room snapshot error:', err));
+
+            subscribeToMessages(code);
+        }
+
+        document.getElementById('copy-room-code').addEventListener('click', () => {
+            const temp = document.createElement('input');
+            temp.value = currentRoomCode;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Đã sao chép mã phòng: ' + currentRoomCode, 'success');
+        });
+
+        const mySlider = document.getElementById('my-affection-slider');
+        mySlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            mySlider.style.background = `linear-gradient(to right, #ec4899 ${val}%, #fce7f3 ${val}%)`;
+            document.getElementById('my-affection-val').textContent = val + '%';
+        });
+        mySlider.addEventListener('change', async (e) => {
+            if (!currentRoomCode || !currentUser) return;
+            const val = Number(e.target.value);
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lovesync_rooms', currentRoomCode), {
+                [`profiles.${currentUser.uid}.affection`]: val
+            });
+        });
+
+        document.getElementById('btn-save-status').addEventListener('click', async () => {
+            if (!currentRoomCode || !currentUser) return;
+            const status = document.getElementById('my-status-input').value.trim();
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lovesync_rooms', currentRoomCode), {
+                [`profiles.${currentUser.uid}.status`]: status
+            });
+            showToast('Đã cập nhật trạng thái!', 'success');
+        });
+
+        document.getElementById('btn-edit-my-profile').addEventListener('click', () => {
+            const myProfile = roomData?.profiles?.[currentUser.uid] || {};
+            document.getElementById('edit-avatar-input').value = myProfile.avatar || '';
+            document.getElementById('edit-nickname').value = myProfile.nickname || '';
+            document.getElementById('edit-hobbies').value = myProfile.hobbies || '';
+            document.getElementById('edit-dislikes').value = myProfile.dislikes || '';
+            document.getElementById('modal-edit-profile').classList.remove('hidden');
+        });
+        document.getElementById('close-edit-profile').addEventListener('click', () => {
+            document.getElementById('modal-edit-profile').classList.add('hidden');
+        });
+        document.querySelectorAll('#avatar-emoji-picker button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('edit-avatar-input').value = btn.dataset.emoji;
+            });
+        });
+        document.getElementById('edit-profile-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentRoomCode || !currentUser) return;
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lovesync_rooms', currentRoomCode), {
+                [`profiles.${currentUser.uid}.avatar`]: document.getElementById('edit-avatar-input').value.trim(),
+                [`profiles.${currentUser.uid}.nickname`]: document.getElementById('edit-nickname').value.trim(),
+                [`profiles.${currentUser.uid}.hobbies`]: document.getElementById('edit-hobbies').value.trim(),
+                [`profiles.${currentUser.uid}.dislikes`]: document.getElementById('edit-dislikes').value.trim()
+            });
+            document.getElementById('modal-edit-profile').classList.add('hidden');
+            showToast('Đã lưu hồ sơ của bạn!', 'success');
+        });
+
+        function getDaysUntil(month, day) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            let next = new Date(now.getFullYear(), month - 1, day);
+            if (next < today) next.setFullYear(now.getFullYear() + 1);
+            return Math.round((next - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function updateCalendar(myProfile, partnerProfile) {
+            const events = [
+                { title: 'Tết Dương Lịch', month: 1, day: 1, icon: '🎉' },
+                { title: 'Lễ Tình Nhân (Valentine)', month: 2, day: 14, icon: '💘' },
+                { title: 'Quốc tế Phụ nữ', month: 3, day: 8, icon: '💐' },
+                { title: 'Phụ nữ Việt Nam', month: 10, day: 20, icon: '🌸' },
+                { title: 'Giáng Sinh', month: 12, day: 25, icon: '🎄' }
+            ];
+            if (myProfile?.birthday) {
+                const [, m, d] = myProfile.birthday.split('-').map(Number);
+                events.push({ title: `Sinh nhật của ${myProfile.name}`, month: m, day: d, icon: '🎂', highlight: true });
+            }
+            if (partnerProfile?.birthday) {
+                const [, m, d] = partnerProfile.birthday.split('-').map(Number);
+                events.push({ title: `Sinh nhật của ${partnerProfile.name}`, month: m, day: d, icon: '🎂', highlight: true });
+            }
+
+            events.forEach(ev => ev.daysLeft = getDaysUntil(ev.month, ev.day));
+            events.sort((a, b) => a.daysLeft - b.daysLeft);
+
+            const nextEv = events[0];
+            if (nextEv) {
+                const when = nextEv.daysLeft === 0 ? 'Hôm nay!' : `Còn ${nextEv.daysLeft} ngày nữa`;
+                document.getElementById('upcoming-event-text').textContent = `${nextEv.icon} ${nextEv.title} (${nextEv.day}/${nextEv.month}) — ${when}`;
+            }
+
+            const listEl = document.getElementById('calendar-events-list');
+            listEl.innerHTML = events.map(ev => `
+                <div class="flex items-center justify-between p-3 rounded-2xl ${ev.highlight ? 'bg-pink-50 border border-pink-200' : 'bg-slate-50 border border-slate-100'}">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">${ev.icon}</span>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-800">${ev.title}</p>
+                            <p class="text-xs text-slate-500">Ngày ${ev.day}/${ev.month}</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full ${ev.daysLeft === 0 ? 'bg-pink-500 text-white' : 'bg-white text-slate-600 shadow-sm'}">
+                        ${ev.daysLeft === 0 ? 'Hôm nay!' : `${ev.daysLeft} ngày`}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('btn-open-calendar').addEventListener('click', () => document.getElementById('modal-calendar').classList.remove('hidden'));
+        document.getElementById('btn-banner-calendar').addEventListener('click', () => document.getElementById('modal-calendar').classList.remove('hidden'));
+        document.getElementById('close-calendar').addEventListener('click', () => document.getElementById('modal-calendar').classList.add('hidden'));
+
+        function subscribeToMessages(code) {
+            const msgCol = collection(db, 'artifacts', appId, 'public', 'data', `lovesync_msgs_${code}`);
+            if (unsubMessages) unsubMessages();
+            unsubMessages = onSnapshot(msgCol, (snap) => {
+                const msgs = [];
+                snap.forEach(d => msgs.push({ id: d.id, ...d.data() }));
+                msgs.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+                const container = document.getElementById('chat-messages');
+                if (msgs.length === 0) {
+                    container.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Hãy gửi tin nhắn hoặc ghi âm đầu tiên cho người ấy nhé!</div>`;
+                    return;
+                }
+
+                container.innerHTML = msgs.map(m => {
+                    const isMe = m.senderUid === currentUser.uid;
+                    const timeStr = new Date(m.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                    const bubbleClass = isMe
+                        ? 'bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-br-sm ml-auto'
+                        : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm mr-auto';
+                    
+                    const content = m.type === 'audio'
+                        ? `<audio controls src="${m.audioData}" class="h-9 w-52 sm:w-60 rounded-lg"></audio>`
+                        : `<p class="text-sm leading-relaxed break-words">${m.text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`;
+
+                    return `
+                        <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[85%] ${isMe ? 'ml-auto' : 'mr-auto'}">
+                            <div class="px-3.5 py-2.5 rounded-2xl shadow-sm ${bubbleClass}">
+                                ${content}
+                            </div>
+                            <span class="text-[10px] text-slate-400 mt-1 px-1">${timeStr}</span>
+                        </div>
+                    `;
+                }).join('');
+                container.scrollTop = container.scrollHeight;
+            }, (err) => console.error('Chat error:', err));
+        }
+
+        async function sendTextMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text || !currentRoomCode || !currentUser) return;
+            input.value = '';
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `lovesync_msgs_${currentRoomCode}`), {
+                    senderUid: currentUser.uid,
+                    type: 'text',
+                    text,
+                    createdAt: Date.now()
+                });
+            } catch (err) {
+                showToast('Không thể gửi tin nhắn', 'error');
+            }
+        }
+
+        document.getElementById('btn-send-chat').addEventListener('click', sendTextMessage);
+        document.getElementById('chat-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendTextMessage();
+        });
+
+        document.getElementById('btn-start-record').addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+                mediaRecorder.start();
+
+                document.getElementById('recording-bar').classList.remove('hidden');
+                recordSeconds = 0;
+                document.getElementById('recording-timer').textContent = '00:00';
+                recordInterval = setInterval(() => {
+                    recordSeconds++;
+                    const m = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
+                    const s = String(recordSeconds % 60).padStart(2, '0');
+                    document.getElementById('recording-timer').textContent = `${m}:${s}`;
+                }, 1000);
+            } catch (err) {
+                showToast('Vui lòng cấp quyền micro để ghi âm!', 'error');
+            }
+        });
+
+        function stopRecordingUI() {
+            clearInterval(recordInterval);
+            document.getElementById('recording-bar').classList.add('hidden');
+            if (mediaRecorder && mediaRecorder.stream) {
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
+            }
+        }
+
+        document.getElementById('btn-cancel-record').addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+            audioChunks = [];
+            stopRecordingUI();
+        });
+
+        document.getElementById('btn-stop-send-record').addEventListener('click', () => {
+            if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+            mediaRecorder.onstop = async () => {
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                const reader = new FileReader();
+                reader.onloadend = async () => {
+                    const base64Audio = reader.result;
+                    try {
+                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `lovesync_msgs_${currentRoomCode}`), {
+                            senderUid: currentUser.uid,
+                            type: 'audio',
+                            audioData: base64Audio,
+                            createdAt: Date.now()
+                        });
+                        showToast('Đã gửi ghi âm!', 'success');
+                    } catch (err) {
+                        showToast('Ghi âm quá dài, hãy thử thu ngắn hơn nhé!', 'error');
+                    }
+                };
+                reader.readAsDataURL(blob);
+                stopRecordingUI();
+            };
+            mediaRecorder.stop();
+        });
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
+```
