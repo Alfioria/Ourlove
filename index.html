@@ -1132,6 +1132,405 @@
             `).join('');
         }
 
+        // ===== CÁC HÀM THANH TÌNH CẢM =====
+        window.handleSliderInput = function(val) {
+            const v = Number(val);
+            document.getElementById('me-love-val').textContent = `${v}%`;
+            document.getElementById('me-love-status').textContent = getLoveStatusText(v);
+        }
+
+        window.saveLoveLevel = async function(val) {
+            const v = Number(val);
+            if (!myProfile) return;
+            myProfile.loveLevel = v;
+            document.getElementById('me-love-val').textContent = `${v}%`;
+            document.getElementById('me-love-status').textContent = getLoveStatusText(v);
+
+            if (!useCloud) {
+                showToast(`Đã cập nhật mức tình cảm: ${v}%`);
+                return;
+            }
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+            await setDoc(ref, { loveLevel: v, updatedAt: Date.now() }, { merge: true });
+            showToast(`Đã cập nhật mức tình cảm: ${v}%`);
+        }
+
+        // ===== HIỂN THỊ HỒ SƠ HAI ĐỨA =====
+        function renderProfiles() {
+            if (myProfile) {
+                document.getElementById('me-name').textContent = myProfile.name || "Bạn";
+                document.getElementById('me-avatar').src = myProfile.avatar || "https://placehold.co/100x100/FFFFFF/E5E7EB?text=+";
+                const nickEl = document.getElementById('me-nickname');
+                if (myProfile.nickname) {
+                    nickEl.textContent = myProfile.nickname;
+                    nickEl.classList.remove('hidden');
+                } else {
+                    nickEl.classList.add('hidden');
+                }
+                document.getElementById('me-activity').innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span><span>${myProfile.activity || "Chưa cập nhật trạng thái"}</span>`;
+                const love = typeof myProfile.loveLevel === 'number' ? myProfile.loveLevel : 100;
+                document.getElementById('me-love-val').textContent = `${love}%`;
+                document.getElementById('me-love-slider').value = love;
+                document.getElementById('me-love-status').textContent = getLoveStatusText(love);
+                document.getElementById('me-home-likes').textContent = myProfile.likes || "Chưa cập nhật";
+                document.getElementById('me-home-dislikes').textContent = myProfile.dislikes || "Chưa cập nhật";
+                document.getElementById('me-home-dream').textContent = myProfile.dream || "Chưa cập nhật";
+            }
+
+            if (partnerProfile) {
+                document.getElementById('partner-name').textContent = partnerProfile.name || "Người ấy";
+                document.getElementById('partner-avatar').src = partnerProfile.avatar || "https://placehold.co/100x100/FFFFFF/E5E7EB?text=?";
+                const pNick = document.getElementById('partner-nickname');
+                if (partnerProfile.nickname) {
+                    pNick.textContent = partnerProfile.nickname;
+                    pNick.classList.remove('hidden');
+                } else {
+                    pNick.classList.add('hidden');
+                }
+                document.getElementById('partner-activity').innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span><span>${partnerProfile.activity || "Chưa cập nhật trạng thái"}</span>`;
+                const pLove = typeof partnerProfile.loveLevel === 'number' ? partnerProfile.loveLevel : 100;
+                document.getElementById('partner-love-val').textContent = `${pLove}%`;
+                document.getElementById('partner-love-bar').style.width = `${pLove}%`;
+                document.getElementById('partner-love-status').textContent = getLoveStatusText(pLove);
+                document.getElementById('partner-home-bio').classList.remove('hidden');
+                document.getElementById('partner-home-likes').textContent = partnerProfile.likes || "Chưa cập nhật";
+                document.getElementById('partner-home-dislikes').textContent = partnerProfile.dislikes || "Chưa cập nhật";
+                document.getElementById('partner-home-dream').textContent = partnerProfile.dream || "Chưa cập nhật";
+            } else {
+                document.getElementById('partner-name').textContent = "Đang đợi người ấy...";
+                document.getElementById('partner-love-val').textContent = "--%";
+                document.getElementById('partner-love-bar').style.width = "0%";
+                document.getElementById('partner-love-status').textContent = "Hãy gửi mã phòng cho người ấy nhé!";
+                document.getElementById('partner-home-bio').classList.add('hidden');
+            }
+        }
+
+        // ===== CẬP NHẬT TRẠNG THÁI HOẠT ĐỘNG (TỐI ĐA 50 TỪ) =====
+        window.updateQuickActivity = async function() {
+            const input = document.getElementById('quick-activity-input');
+            const text = input.value.trim();
+            if (!text) {
+                showToast("Hãy nhập trạng thái của bạn nhé!");
+                return;
+            }
+            const words = text.split(/\s+/).filter(Boolean);
+            if (words.length > 50) {
+                showToast("Trạng thái tối đa 50 từ thôi nhé!");
+                return;
+            }
+            if (!myProfile) return;
+            myProfile.activity = text;
+            renderProfiles();
+            input.value = "";
+
+            if (!useCloud) {
+                showToast("Đã cập nhật trạng thái!");
+                return;
+            }
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+            await setDoc(ref, { activity: text, updatedAt: Date.now() }, { merge: true });
+            showToast("Đã cập nhật trạng thái!");
+        }
+
+        // ===== MODAL HỒ SƠ =====
+        window.openEditProfileModal = function() {
+            if (!myProfile) return;
+            tempAvatarBase64 = myProfile.avatar || "";
+            document.getElementById('edit-avatar-preview').src = tempAvatarBase64 || "https://placehold.co/120x120/FFFFFF/E5E7EB?text=+";
+            document.getElementById('edit-nickname').value = myProfile.nickname || "";
+            document.getElementById('edit-likes').value = myProfile.likes || "";
+            document.getElementById('edit-dislikes').value = myProfile.dislikes || "";
+            document.getElementById('edit-dream').value = myProfile.dream || "";
+            document.getElementById('modal-edit-profile').classList.remove('hidden');
+        }
+
+        window.openPartnerProfileModal = function() {
+            if (!partnerProfile) {
+                showToast("Người ấy chưa vào phòng!");
+                return;
+            }
+            document.getElementById('view-partner-avatar').src = partnerProfile.avatar || "https://placehold.co/120x120/FFFFFF/E5E7EB?text=?";
+            document.getElementById('view-partner-name').textContent = partnerProfile.name || "Người ấy";
+            document.getElementById('view-partner-nickname').textContent = partnerProfile.nickname || "";
+            document.getElementById('view-partner-bday').textContent = `Sinh nhật: ${partnerProfile.birthday || "---"}`;
+            document.getElementById('view-partner-likes').textContent = partnerProfile.likes || "Chưa cập nhật";
+            document.getElementById('view-partner-dislikes').textContent = partnerProfile.dislikes || "Chưa cập nhật";
+            document.getElementById('view-partner-dream').textContent = partnerProfile.dream || "Chưa cập nhật";
+            document.getElementById('modal-partner-profile').classList.remove('hidden');
+        }
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        window.previewAndCompressAvatar = function(input) {
+            if (input.files && input.files[0]) {
+                compressImage(input.files[0], 300, (base64) => {
+                    tempAvatarBase64 = base64;
+                    document.getElementById('edit-avatar-preview').src = base64;
+                });
+            }
+        }
+
+        window.saveMyProfile = async function() {
+            if (!myProfile) return;
+            const updates = {
+                avatar: tempAvatarBase64,
+                nickname: document.getElementById('edit-nickname').value.trim(),
+                likes: document.getElementById('edit-likes').value.trim(),
+                dislikes: document.getElementById('edit-dislikes').value.trim(),
+                dream: document.getElementById('edit-dream').value.trim(),
+                updatedAt: Date.now()
+            };
+            Object.assign(myProfile, updates);
+            renderProfiles();
+            closeModal('modal-edit-profile');
+
+            if (!useCloud) {
+                showToast("Đã lưu hồ sơ của bạn!");
+                return;
+            }
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+            await setDoc(ref, updates, { merge: true });
+            showToast("Đã lưu hồ sơ của bạn!");
+        }
+
+        // ===== TIN NHẮN (TEXT + ẢNH + GHI ÂM) =====
+        window.sendChatText = async function() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text || !myProfile) return;
+            input.value = "";
+            const msgObj = {
+                type: 'text',
+                content: text,
+                senderEmail: myEmail,
+                senderName: myProfile.name,
+                createdAt: Date.now()
+            };
+            if (!useCloud) {
+                memoryStore.messages[roomCode] = memoryStore.messages[roomCode] || [];
+                memoryStore.messages[roomCode].push(msgObj);
+                renderMessages(memoryStore.messages[roomCode]);
+                return;
+            }
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), msgObj);
+        }
+
+        window.sendChatImage = function(input) {
+            if (input.files && input.files[0] && myProfile) {
+                compressImage(input.files[0], 500, async (base64) => {
+                    const msgObj = {
+                        type: 'image',
+                        content: base64,
+                        senderEmail: myEmail,
+                        senderName: myProfile.name,
+                        createdAt: Date.now()
+                    };
+                    if (!useCloud) {
+                        memoryStore.messages[roomCode] = memoryStore.messages[roomCode] || [];
+                        memoryStore.messages[roomCode].push(msgObj);
+                        renderMessages(memoryStore.messages[roomCode]);
+                        return;
+                    }
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), msgObj);
+                });
+                input.value = "";
+            }
+        }
+
+        window.startRecording = async function() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast("Thiết bị không hỗ trợ ghi âm!");
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                recordSeconds = 0;
+                document.getElementById('recording-timer').textContent = "00:00";
+                document.getElementById('recording-bar').classList.remove('hidden');
+
+                mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+                mediaRecorder.start();
+
+                recordTimerInterval = setInterval(() => {
+                    recordSeconds++;
+                    const m = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
+                    const s = String(recordSeconds % 60).padStart(2, '0');
+                    document.getElementById('recording-timer').textContent = `${m}:${s}`;
+                }, 1000);
+            } catch (e) {
+                console.error("Mic error:", e);
+                showToast("Vui lòng cho phép quyền sử dụng Micro!");
+            }
+        }
+
+        window.cancelRecording = function() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
+            }
+            clearInterval(recordTimerInterval);
+            document.getElementById('recording-bar').classList.add('hidden');
+            audioChunks = [];
+        }
+
+        window.stopAndSendRecording = function() {
+            if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+            clearInterval(recordTimerInterval);
+            document.getElementById('recording-bar').classList.add('hidden');
+            mediaRecorder.onstop = async () => {
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                const reader = new FileReader();
+                reader.onloadend = async () => {
+                    const msgObj = {
+                        type: 'audio',
+                        content: reader.result,
+                        senderEmail: myEmail,
+                        senderName: myProfile.name,
+                        createdAt: Date.now()
+                    };
+                    if (!useCloud) {
+                        memoryStore.messages[roomCode] = memoryStore.messages[roomCode] || [];
+                        memoryStore.messages[roomCode].push(msgObj);
+                        renderMessages(memoryStore.messages[roomCode]);
+                        return;
+                    }
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), msgObj);
+                };
+                reader.readAsDataURL(blob);
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
+            };
+            mediaRecorder.stop();
+        }
+
+        function renderMessages(msgs) {
+            const box = document.getElementById('chat-messages');
+            if (!msgs || msgs.length === 0) {
+                box.innerHTML = `<p class="text-center text-xs text-gray-400 mt-10">Chưa có tin nhắn nào. Hãy nói lời yêu thương nhé! 💕</p>`;
+                return;
+            }
+            box.innerHTML = msgs.map(m => {
+                const isMe = m.senderEmail === myEmail;
+                const align = isMe ? 'items-end' : 'items-start';
+                const time = new Date(m.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                let contentHtml = '';
+                if (m.type === 'image') {
+                    contentHtml = `<img src="${m.content}" class="max-w-[210px] rounded-2xl block shadow-sm">`;
+                } else if (m.type === 'audio') {
+                    contentHtml = `<audio controls src="${m.content}" class="w-48 h-9"></audio>`;
+                } else {
+                    const bubble = isMe ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white' : 'bg-white text-gray-700 border border-pink-100';
+                    contentHtml = `<div class="${bubble} px-3.5 py-2 rounded-2xl text-xs shadow-sm break-words max-w-[230px]">${m.content}</div>`;
+                }
+                return `
+                    <div class="flex flex-col ${align}">
+                        <span class="text-[10px] text-gray-400 mb-0.5 px-1">${m.senderName} • ${time}</span>
+                        ${contentHtml}
+                    </div>
+                `;
+            }).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // ===== LỊCH & ĐẾM NGƯỢC NGÀY QUAN TRỌNG =====
+        function getDaysUntil(month, day) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            let target = new Date(now.getFullYear(), month - 1, day);
+            if (target < today) {
+                target = new Date(now.getFullYear() + 1, month - 1, day);
+            }
+            return Math.round((target - today) / (1000 * 60 * 60 * 24));
+        }
+
+        window.openAddDateModal = function() {
+            document.getElementById('modal-add-date').classList.remove('hidden');
+        }
+
+        window.saveCustomDate = async function() {
+            const title = document.getElementById('new-date-title').value.trim();
+            const dateVal = document.getElementById('new-date-value').value;
+            if (!title || !dateVal) {
+                showToast("Hãy nhập đủ tên và chọn ngày nhé!");
+                return;
+            }
+            const dateObj = { title, date: dateVal, createdAt: Date.now() };
+            document.getElementById('new-date-title').value = "";
+            document.getElementById('new-date-value').value = "";
+            closeModal('modal-add-date');
+
+            if (!useCloud) {
+                memoryStore.dates[roomCode] = memoryStore.dates[roomCode] || [];
+                memoryStore.dates[roomCode].push(dateObj);
+                customDates = memoryStore.dates[roomCode];
+                renderCalendar();
+                showToast("Đã thêm vào lịch!");
+                return;
+            }
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_dates`), dateObj);
+            showToast("Đã thêm vào lịch!");
+        }
+
+        function renderCalendar() {
+            const events = [
+                { title: "Lễ Tình Nhân (Valentine)", month: 2, day: 14, icon: "fa-heart" },
+                { title: "Quốc tế Phụ nữ 8/3", month: 3, day: 8, icon: "fa-flower" },
+                { title: "Phụ nữ Việt Nam 20/10", month: 10, day: 20, icon: "fa-gift" },
+                { title: "Giáng Sinh (Noel)", month: 12, day: 25, icon: "fa-snowflake" }
+            ];
+            if (myProfile && myProfile.birthday) {
+                const [, m, d] = myProfile.birthday.split('-').map(Number);
+                events.push({ title: `Sinh nhật ${myProfile.name}`, month: m, day: d, icon: "fa-cake-candles" });
+            }
+            if (partnerProfile && partnerProfile.birthday) {
+                const [, m, d] = partnerProfile.birthday.split('-').map(Number);
+                events.push({ title: `Sinh nhật ${partnerProfile.name}`, month: m, day: d, icon: "fa-cake-candles" });
+            }
+            customDates.forEach(cd => {
+                if (cd.date) {
+                    const [, m, d] = cd.date.split('-').map(Number);
+                    events.push({ title: cd.title, month: m, day: d, icon: "fa-star" });
+                }
+            });
+
+            events.forEach(ev => ev.daysLeft = getDaysUntil(ev.month, ev.day));
+            events.sort((a, b) => a.daysLeft - b.daysLeft);
+
+            // Banner chúc mừng nếu hôm nay trùng ngày đặc biệt
+            const todayEvents = events.filter(ev => ev.daysLeft === 0);
+            const banner = document.getElementById('today-special-banner');
+            if (todayEvents.length > 0) {
+                document.getElementById('today-special-text').textContent = todayEvents.map(e => e.title).join(' & ');
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            const list = document.getElementById('important-dates-list');
+            list.innerHTML = events.map(ev => {
+                const badge = ev.daysLeft === 0
+                    ? `<span class="text-[11px] font-bold bg-pink-500 text-white px-2.5 py-1 rounded-full">Hôm nay! 🎉</span>`
+                    : `<span class="text-[11px] font-bold bg-pink-50 text-pink-600 px-2.5 py-1 rounded-full">Còn ${ev.daysLeft} ngày</span>`;
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-cream border border-pink-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full bg-white text-pink-500 flex items-center justify-center shadow-sm">
+                                <i class="fa-solid ${ev.icon}"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-gray-800">${ev.title}</p>
+                                <p class="text-[11px] text-gray-400">Ngày ${String(ev.day).padStart(2, '0')}/${String(ev.month).padStart(2, '0')}</p>
+                            </div>
+                        </div>
+                        ${badge}
+                    </div>
+                `;
+            }).join('');
+        }
+
         // Chuyển tab
         window.switchTab = function(tab) {
             ['home', 'calendar', 'shop', 'gallery'].forEach(t => {
@@ -1149,5 +1548,4 @@
 </body>
 </html>
 ```
-            
-                                            
+        
