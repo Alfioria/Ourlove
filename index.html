@@ -1,4 +1,23 @@
-```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoveSpace - Ngôi Nhà Tình Yêu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Three.js for 3D Shared House -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Bridge for real-time cloud room sync across 2 devices
@@ -857,7 +876,7 @@
                 dislikes: 'Nói dối', dream: 'Đi du lịch cùng nhau', love: 100,
                 statusText: 'Chưa có trạng thái mới'
             },
-            messages: [],
+            messages: [
                 { sender: 'partner', type: 'text', content: 'Chào mừng đến với ngôi nhà nhỏ của hai đứa nha 💕', time: 'Vừa xong' }
             ],
             gallery: [],
@@ -1193,8 +1212,6 @@
             saveState();
             renderChat();
             playTingSound();
-        }
-            }, 2000);
         }
 
         function handleChatImageUpload(e) {
@@ -2064,8 +2081,103 @@
         }
 
         /* ==============================================================
-         * INITIALIZATION
+         * INITIALIZATION & HELPER FUNCTIONS
          * ============================================================== */
+        function switchAuthTab(tab) {
+            const createForm = document.getElementById('form-create');
+            const joinForm = document.getElementById('form-join');
+            const createBtn = document.getElementById('tab-create-btn');
+            const joinBtn = document.getElementById('tab-join-btn');
+            if (!createForm || !joinForm || !createBtn || !joinBtn) return;
+
+            if (tab === 'create') {
+                createForm.classList.remove('hidden');
+                joinForm.classList.add('hidden');
+                createBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-white text-roseDeep shadow-sm transition';
+                joinBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold text-gray-500 transition';
+            } else {
+                createForm.classList.add('hidden');
+                joinForm.classList.remove('hidden');
+                joinBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-white text-roseDeep shadow-sm transition';
+                createBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold text-gray-500 transition';
+            }
+        }
+
+        function showToast(msg, icon = 'fa-heart') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            el.className = 'toast-in pointer-events-auto bg-white/95 backdrop-blur border border-pink-200 shadow-lg rounded-2xl px-4 py-3 flex items-center gap-2.5 text-sm font-bold text-cocoa';
+            el.innerHTML = `<i class="fa-solid ${icon} text-roseDeep"></i><span class="flex-1">${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        function playTingSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (e) {}
+        }
+
+        function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast('Trình duyệt không hỗ trợ thông báo đẩy', 'fa-bell-slash');
+                return;
+            }
+            Notification.requestPermission().then(perm => {
+                if (perm === 'granted') {
+                    showToast('Đã bật thông báo tin nhắn!', 'fa-bell');
+                } else {
+                    showToast('Bạn đã từ chối quyền thông báo', 'fa-bell-slash');
+                }
+            });
+        }
+
+        function applySeasonalTheme() {
+            const month = new Date().getMonth() + 1;
+            let theme = { label: 'Mùa Yêu Thương', emoji: '💕', bg: '#FFF5F7', accent: '#FF6B8B' };
+            if (month === 12) theme = { label: 'Giáng Sinh & Mùa Đông', emoji: '❄️', bg: '#F0F6FF', accent: '#3B82F6' };
+            else if (month === 1 || month === 2) theme = { label: 'Tết & Lễ Tình Nhân', emoji: '🌸', bg: '#FFF5F5', accent: '#FF4D6D' };
+            else if (month === 10) theme = { label: 'Lễ Halloween', emoji: '🎃', bg: '#FFF7ED', accent: '#EA580C' };
+
+            document.documentElement.style.setProperty('--bg-main', theme.bg);
+            document.documentElement.style.setProperty('--accent-primary', theme.accent);
+
+            const authBadge = document.getElementById('auth-season-badge');
+            if (authBadge) authBadge.innerText = `${theme.emoji} Chủ đề tự động: ${theme.label}`;
+            const headerLabel = document.getElementById('header-season-label');
+            if (headerLabel) headerLabel.innerText = `${theme.emoji} ${theme.label}`;
+
+            const fx = document.getElementById('season-effects');
+            if (!fx) return;
+            fx.innerHTML = '';
+            for (let i = 0; i < 14; i++) {
+                const p = document.createElement('div');
+                p.className = 'season-particle';
+                p.innerText = theme.emoji;
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.fontSize = (12 + Math.random() * 14) + 'px';
+                p.style.animationDuration = (8 + Math.random() * 10) + 's';
+                p.style.animationDelay = (Math.random() * 8) + 's';
+                fx.appendChild(p);
+            }
+        }
+
         function bootApp() {
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-app').classList.remove('hidden');
