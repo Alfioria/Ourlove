@@ -228,7 +228,7 @@
                                 <i class="fa-solid fa-heart text-pink-500 text-sm ml-0.5"></i>
                             </div>
                         </div>
-                        <input type="range" id="me-love-slider" min="0" max="100" value="100" class="love-slider" oninput="handleSliderInput(this.value)" onchange="saveLoveLevel(this.value)">
+                        <input type="range" id="me-love-slider" min="0" max="100" value="100" class="love-slider">
                         <p id="me-love-status" class="text-xs font-bold text-center bg-pink-50 text-pink-600 py-1.5 px-3 rounded-xl">Yêu rất nhiều ❤️</p>
                         <!-- Hiển thị Sở thích / Sở ghét / Ước mơ ngay trên trang chính -->
                         <div class="bg-cream/80 rounded-2xl p-2.5 text-[11px] space-y-1 text-gray-600 border border-pink-50">
@@ -595,6 +595,7 @@
         let initialPartnerLoaded = false;
         let lastPartnerActivity = "";
         let lastPartnerLove = null;
+        let isDraggingLoveSlider = false;
         let tempAvatarBase64 = "";
         let mediaRecorder = null;
         let audioChunks = [];
@@ -1133,6 +1134,22 @@
         }
 
         // ===== CÁC HÀM THANH TÌNH CẢM =====
+        const meLoveSlider = document.getElementById('me-love-slider');
+        if (meLoveSlider) {
+            meLoveSlider.addEventListener('pointerdown', () => { isDraggingLoveSlider = true; });
+            meLoveSlider.addEventListener('touchstart', () => { isDraggingLoveSlider = true; }, { passive: true });
+            meLoveSlider.addEventListener('input', (e) => {
+                isDraggingLoveSlider = true;
+                window.handleSliderInput(e.target.value);
+            });
+            meLoveSlider.addEventListener('change', (e) => {
+                isDraggingLoveSlider = false;
+                window.saveLoveLevel(e.target.value);
+            });
+            meLoveSlider.addEventListener('pointerup', () => { isDraggingLoveSlider = false; });
+            meLoveSlider.addEventListener('touchend', () => { isDraggingLoveSlider = false; });
+        }
+
         window.handleSliderInput = function(val) {
             const v = Number(val);
             document.getElementById('me-love-val').textContent = `${v}%`;
@@ -1168,10 +1185,12 @@
                     nickEl.classList.add('hidden');
                 }
                 document.getElementById('me-activity').innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span><span>${myProfile.activity || "Chưa cập nhật trạng thái"}</span>`;
-                const love = typeof myProfile.loveLevel === 'number' ? myProfile.loveLevel : 100;
-                document.getElementById('me-love-val').textContent = `${love}%`;
-                document.getElementById('me-love-slider').value = love;
-                document.getElementById('me-love-status').textContent = getLoveStatusText(love);
+                if (!isDraggingLoveSlider) {
+                    const love = typeof myProfile.loveLevel === 'number' ? myProfile.loveLevel : 100;
+                    document.getElementById('me-love-val').textContent = `${love}%`;
+                    document.getElementById('me-love-slider').value = love;
+                    document.getElementById('me-love-status').textContent = getLoveStatusText(love);
+                }
                 document.getElementById('me-home-likes').textContent = myProfile.likes || "Chưa cập nhật";
                 document.getElementById('me-home-dislikes').textContent = myProfile.dislikes || "Chưa cập nhật";
                 document.getElementById('me-home-dream').textContent = myProfile.dream || "Chưa cập nhật";
@@ -1549,3 +1568,4 @@
 </html>
 ```
         
+                                                            
