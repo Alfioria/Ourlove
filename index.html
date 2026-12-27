@@ -178,6 +178,9 @@
                 <button onclick="openEditProfileModal()" class="text-xs bg-soft-pink text-pink-600 font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 active:scale-95 transition">
                     <i class="fa-solid fa-user-pen"></i> Hồ sơ
                 </button>
+                <button onclick="logoutRoom()" title="Đăng xuất" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center active:scale-95 transition">
+                    <i class="fa-solid fa-right-from-bracket text-xs"></i>
+                </button>
             </div>
         </header>
 
@@ -752,14 +755,43 @@
                 currentUser = { uid: 'local-demo-user' };
             }
         }
-        initAuth();
 
-        // Hàm tiện ích hiển thị thông báo
-        window.showToast = function(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-msg').textContent = msg;
-            toast.classList.remove('opacity-0', 'pointer-events-none');
-            setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 2500);
+        // Tự động khôi phục phiên đăng nhập từ localStorage khi mở lại web
+        async function tryAutoLogin() {
+            await initAuth();
+            try {
+                const savedEmail = localStorage.getItem('lovemeter_email');
+                const savedRoom = localStorage.getItem('lovemeter_room');
+                if (!savedEmail || !savedRoom) return;
+
+                myEmail = savedEmail;
+                roomCode = savedRoom;
+
+                if (!useCloud) {
+                    const existing = memoryStore.members[`${roomCode}__${myEmail}`];
+                    if (existing) enterApp();
+                    return;
+                }
+
+                const memberDocRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+                const snap = await getDoc(memberDocRef);
+                if (snap.exists()) {
+                    enterApp();
+                } else {
+                    localStorage.removeItem('lovemeter_email');
+                    localStorage.removeItem('lovemeter_room');
+                }
+            } catch (e) {
+                console.warn("Auto-login error:", e);
+            }
+        }
+        tryAutoLogin();
+
+        // Hàm đăng xuất (xóa phiên đã lưu)
+        window.logoutRoom = function() {
+            localStorage.removeItem('lovemeter_email');
+            localStorage.removeItem('lovemeter_room');
+            location.reload();
         }
 
         // Lấy câu mô tả theo mức độ % tình cảm
@@ -891,6 +923,10 @@
 
         // Vào màn hình chính & lắng nghe dữ liệu real-time
         function enterApp() {
+            try {
+                localStorage.setItem('lovemeter_email', myEmail);
+                localStorage.setItem('lovemeter_room', roomCode);
+            } catch (e) {}
             document.getElementById('screen-auth').classList.add('hidden');
             document.getElementById('screen-setup').classList.add('hidden');
             document.getElementById('screen-app').classList.remove('hidden');
@@ -1567,5 +1603,3 @@
 </body>
 </html>
 ```
-        
-                                                            
