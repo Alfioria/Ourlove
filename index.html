@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -602,7 +603,9 @@
             try { localMap = JSON.parse(localStorage.getItem(localMapKey) || '{}'); } catch (_) {}
 
             if (localMap[email] && localMap[email] !== code) {
-                return showToast(`Email này đã thuộc phòng ${localMap[email]}! Không thể tạo/vào phòng khác.`);
+                return showToast(type === 'create'
+                    ? `Không được, đừng ngoại tình! Email này đã có phòng ${localMap[email]} rồi.`
+                    : `Không được, đừng ngoại tình! Email này chỉ thuộc phòng ${localMap[email]}.`);
             }
 
             if (window.fbReady && window.fbGetDoc) {
@@ -614,7 +617,9 @@
                         if (boundCode && boundCode !== code) {
                             localMap[email] = boundCode;
                             localStorage.setItem(localMapKey, JSON.stringify(localMap));
-                            return showToast(`Email này đã thuộc phòng ${boundCode}! Chỉ được vào đúng mã phòng của bạn.`);
+                            return showToast(type === 'create'
+                                ? `Không được, đừng ngoại tình! Email này đã có phòng ${boundCode} rồi.`
+                                : `Không được, đừng ngoại tình! Email này chỉ thuộc phòng ${boundCode}.`);
                         }
                     } else {
                         // Lưu cố định email với mã phòng này
@@ -632,6 +637,32 @@
             appState.me.email = email;
             appState.me.name = name;
             appState.me.dob = dob;
+
+            // Reset sạch hồ sơ người ấy & tin nhắn khi tạo phòng mới hoặc đổi phòng để không dính dữ liệu cũ
+            if (type === 'create') {
+                appState.me.zodiac = '';
+                appState.me.like = '';
+                appState.me.dislike = '';
+                appState.me.dream = '';
+                appState.me.statusMsg = '';
+                appState.me.love = 100;
+                appState.partner = {
+                    name: 'Đang chờ người ấy...',
+                    dob: 'Chưa vào phòng',
+                    zodiac: 'Trống',
+                    like: 'Trống',
+                    dislike: 'Trống',
+                    dream: 'Trống',
+                    statusMsg: '',
+                    love: 100,
+                    avatar: 'https://placehold.co/100x100/FFEBF0/C9184A?text=?',
+                    online: false
+                };
+                appState.messages = [];
+                appState.gallery = [];
+                appState.dateOrders = [];
+            }
+
             appState.loggedIn = true;
             saveSession();
             enterApp();
@@ -673,9 +704,12 @@
             const membersCol = window.fbCollection(window.fbDb, 'rooms', roomCode, 'members');
             if (roomUnsub) roomUnsub();
             roomUnsub = window.fbOnSnapshot(membersCol, (snapshot) => {
+                let foundPartner = false;
                 snapshot.forEach(docSnap => {
                     const data = docSnap.data();
-                    if (docSnap.id !== myUid) {
+                    // Chỉ nhận là "Người ấy" nếu khác cả UID lẫn Email của chính mình
+                    if (docSnap.id !== myUid && data.email !== appState.me.email) {
+                        foundPartner = true;
                         appState.partner = {
                             name: data.name || 'Người ấy',
                             dob: data.dob || '',
@@ -688,9 +722,23 @@
                             avatar: data.avatar || 'https://placehold.co/100x100/FFEBF0/C9184A?text=LOVE',
                             online: !!data.online
                         };
-                        updateUI();
                     }
                 });
+                if (!foundPartner) {
+                    appState.partner = {
+                        name: 'Đang chờ người ấy...',
+                        dob: 'Chưa vào phòng',
+                        zodiac: 'Trống',
+                        like: 'Trống',
+                        dislike: 'Trống',
+                        dream: 'Trống',
+                        statusMsg: '',
+                        love: 100,
+                        avatar: 'https://placehold.co/100x100/FFEBF0/C9184A?text=?',
+                        online: false
+                    };
+                }
+                updateUI();
             }, (error) => {
                 console.log("Firestore sync error:", error);
             });
