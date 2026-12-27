@@ -636,7 +636,7 @@
   <!-- ===================== SCRIPT CHÍNH (FIREBASE + LOGIC + 3D) ===================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
       collection, addDoc, onSnapshot, getDocs
@@ -663,30 +663,6 @@
     let partnerProfile = null;
     let lastMsgCount = 0;
     let unsubscribes = [];
-    const SESSION_CACHE_KEY = 'ols_cached_session_v1';
-
-    function readCachedSession() {
-      try {
-        const raw = window.name && window.name.startsWith('OLS_SESSION:')
-          ? window.name.slice('OLS_SESSION:'.length)
-          : '';
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return parsed?.roomCode ? parsed : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function writeCachedSession(roomCode, uid) {
-      try {
-        if (!roomCode) {
-          if (window.name && window.name.startsWith('OLS_SESSION:')) window.name = '';
-          return;
-        }
-        window.name = 'OLS_SESSION:' + JSON.stringify({ roomCode, uid: uid || '' });
-      } catch (e) {}
-    }
 
     // Helper: Hiển thị Toast thay cho alert()
     window.showToast = (msg, duration = 3000) => {
@@ -824,18 +800,7 @@
       auth = getAuth(app);
       db = getFirestore(app);
 
-      // Nếu đã từng ở trong phòng, giữ nguyên khung ứng dụng ngay khi F5 để không bị nháy màn hình đăng nhập
-      const cached = readCachedSession();
-      if (cached?.roomCode) {
-        currentRoomCode = cached.roomCode;
-        document.getElementById('auth-screen').classList.add('hidden');
-        document.getElementById('app-screen').classList.remove('hidden');
-        document.getElementById('bottom-nav').classList.remove('hidden');
-        document.getElementById('display-room-code').textContent = currentRoomCode;
-      }
-
       try {
-        await setPersistence(auth, browserLocalPersistence).catch(() => {});
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
@@ -846,26 +811,6 @@
       } catch (err) {
         console.error("Auth error:", err);
         showToast("Không thể kết nối máy chủ.");
-      }
-    }
-
-    // Kiểm tra người dùng đã ở trong phòng nào chưa (lưu vĩnh viễn theo uid)
-    async function checkExistingSession() {
-      if (!user) return;
-      const sessionRef = doc(db, 'artifacts', appId, 'users', user.uid, 'session', 'current');
-      const snap = await getDoc(sessionRef);
-      if (snap.exists() && snap.data().roomCode) {
-        currentRoomCode = snap.data().roomCode;
-        writeCachedSession(currentRoomCode, user.uid);
-        enterApp();
-      } else {
-        const cached = readCachedSession();
-        if (cached?.roomCode) {
-          // Đồng bộ lại phiên vào uid hiện tại nếu vừa khôi phục
-          currentRoomCode = cached.roomCode;
-          await setDoc(sessionRef, { roomCode: currentRoomCode }, { merge: true }).catch(() => {});
-          enterApp();
-        }
       }
     }
 
@@ -936,7 +881,6 @@
 
       await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'session', 'current'), { roomCode: code });
       currentRoomCode = code;
-      writeCachedSession(code, user.uid);
       showToast(`Tạo phòng thành công! Mã: ${code}`);
       enterApp();
     };
@@ -977,21 +921,16 @@
 
       await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'session', 'current'), { roomCode: code });
       currentRoomCode = code;
-      writeCachedSession(code, user.uid);
       showToast(`Đã kết nối vào phòng ${code}!`);
       enterApp();
     };
 
     // Vào giao diện chính & bắt đầu đồng bộ thời gian thực
-    let appEnteredOnce = false;
     function enterApp() {
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
       document.getElementById('bottom-nav').classList.remove('hidden');
       document.getElementById('display-room-code').textContent = currentRoomCode;
-
-      if (appEnteredOnce) return;
-      appEnteredOnce = true;
 
       // Sao chép mã phòng
       document.getElementById('btn-copy-room').onclick = () => {
@@ -1907,7 +1846,6 @@
       if (!user || !currentRoomCode) return;
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_members`, user.uid));
       await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'session', 'current'));
-      writeCachedSession(null);
 
       const galSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_gallery`));
       galSnap.forEach(d => deleteDoc(d.ref));
