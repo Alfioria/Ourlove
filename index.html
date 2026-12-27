@@ -876,15 +876,20 @@
             }
 
             // Kiểm tra xem email này đã có hồ sơ trong phòng chưa
-            const memberDocRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
-            const snap = await getDoc(memberDocRef);
+            try {
+                const memberDocRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+                const snap = await getDoc(memberDocRef);
 
-            if (snap.exists()) {
-                // Đã từng đăng ký -> Vào thẳng app
-                enterApp();
-            } else {
-                document.getElementById('screen-auth').classList.add('hidden');
-                document.getElementById('screen-setup').classList.remove('hidden');
+                if (snap.exists()) {
+                    // Đã từng đăng ký -> Vào thẳng app
+                    enterApp();
+                } else {
+                    document.getElementById('screen-auth').classList.add('hidden');
+                    document.getElementById('screen-setup').classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error("Auth check error:", err);
+                showToast("Không kết nối được phòng, vui lòng kiểm tra mạng hoặc Firebase!");
             }
         });
 
@@ -1604,3 +1609,4 @@
 </body>
 </html>
 ```
+                                                                    
