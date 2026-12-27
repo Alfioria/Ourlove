@@ -64,9 +64,25 @@
             color: #FF6B8B;
             background-color: #FFE4E9;
         }
+        /* Hiệu ứng rơi theo mùa lễ */
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.9; }
+            100% { transform: translateY(105vh) rotate(360deg); opacity: 0.2; }
+        }
+        .seasonal-particle {
+            position: fixed;
+            top: -10vh;
+            pointer-events: none;
+            z-index: 10;
+            animation: fall linear infinite;
+            user-select: none;
+        }
     </style>
 </head>
 <body class="bg-cream min-h-screen flex flex-col">
+
+    <!-- Lớp hiệu ứng rơi theo mùa lễ (tuyết, hoa đào, trái tim...) -->
+    <div id="seasonal-effects-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
 
     <!-- THÔNG BÁO TOAST / MODAL -->
     <div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-white border border-soft-pink text-pink-600 px-5 py-2.5 rounded-full shadow-lg font-semibold text-sm transition-all duration-300 opacity-0 pointer-events-none flex items-center gap-2">
@@ -155,9 +171,14 @@
                     <p class="text-[10px] text-gray-400 font-semibold">Phòng: <span id="display-room-code" class="text-pink-500">---</span></p>
                 </div>
             </div>
-            <button onclick="openEditProfileModal()" class="text-xs bg-soft-pink text-pink-600 font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 active:scale-95 transition">
-                <i class="fa-solid fa-user-pen"></i> Hồ sơ tôi
-            </button>
+            <div class="flex items-center gap-1.5">
+                <button id="btn-enable-notif" onclick="requestNotificationPermission()" title="Bật thông báo ngoài web" class="w-8 h-8 rounded-full bg-cream text-pink-500 border border-pink-100 flex items-center justify-center active:scale-95 transition">
+                    <i class="fa-regular fa-bell text-sm"></i>
+                </button>
+                <button onclick="openEditProfileModal()" class="text-xs bg-soft-pink text-pink-600 font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 active:scale-95 transition">
+                    <i class="fa-solid fa-user-pen"></i> Hồ sơ
+                </button>
+            </div>
         </header>
 
         <!-- KHU VỰC NỘI DUNG CÁC TAB -->
@@ -166,6 +187,12 @@
             <!-- TAB 1: TRANG CHỦ (THANH TÌNH CẢM + HỒ SƠ + NHẮN TIN) -->
             <div id="tab-home" class="p-4 space-y-4">
                 
+                <!-- Banner trang trí theo mùa / sự kiện -->
+                <div id="seasonal-banner" class="hidden rounded-3xl p-3.5 shadow-sm border border-pink-100 flex items-center gap-3 text-xs font-bold">
+                    <span id="seasonal-banner-icon" class="text-xl"></span>
+                    <span id="seasonal-banner-text" class="flex-1"></span>
+                </div>
+
                 <!-- Thông báo nếu hôm nay là ngày đặc biệt -->
                 <div id="today-special-banner" class="hidden bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-3xl p-4 shadow-md flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-white/25 flex items-center justify-center text-lg flex-shrink-0">
@@ -335,19 +362,77 @@
                 </div>
             </div>
 
+            <!-- TAB 4: VÍ LC & CỬA HÀNG HẸN HÒ -->
+            <div id="tab-shop" class="hidden p-4 space-y-4">
+                <!-- Thẻ Ví LC của tôi -->
+                <div class="bg-gradient-to-br from-pink-400 via-rose-400 to-amber-300 text-white rounded-3xl p-5 shadow-lg relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider opacity-90">Ví Love Coin (LC)</p>
+                            <p class="text-3xl font-bold mt-0.5"><span id="wallet-balance">0</span> <span class="text-base font-semibold">LC</span></p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-coins"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs bg-white/20 rounded-2xl px-3.5 py-2">
+                        <span>Đã chi: <strong id="wallet-spent">0</strong> LC</span>
+                        <span class="font-semibold"><i class="fa-solid fa-gift mr-1"></i>Đăng nhập +100 LC/ngày</span>
+                    </div>
+                </div>
+
+                <!-- Cửa hàng mua 1 ngày hẹn hò -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-pink-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-gray-800">Mua 1 Ngày Của Người Ấy</h2>
+                            <p class="text-[11px] text-gray-400">Lên plan hẹn hò và gửi lời mời đặc biệt</p>
+                        </div>
+                        <span class="bg-amber-50 text-amber-600 border border-amber-200 text-xs font-bold px-3 py-1 rounded-full whitespace-nowrap">500 LC</span>
+                    </div>
+                    <div class="space-y-2.5 text-left">
+                        <div>
+                            <label class="text-xs font-bold text-gray-600 ml-1">Chọn ngày hẹn</label>
+                            <input type="date" id="date-invite-day" class="w-full px-3 py-2.5 rounded-xl bg-cream border border-pink-100 text-sm focus:outline-none focus:border-pink-400">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-600 ml-1">Kế hoạch (Plan) cuộc hẹn</label>
+                            <textarea id="date-invite-plan" rows="2" placeholder="VD: Ăn tối ở quán quen, đi dạo phố, xem phim..." class="w-full px-3 py-2.5 rounded-xl bg-cream border border-pink-100 text-sm focus:outline-none focus:border-pink-400"></textarea>
+                        </div>
+                    </div>
+                    <button onclick="sendDateInvite()" class="w-full bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold py-3 rounded-2xl shadow-md active:scale-95 transition">
+                        <i class="fa-solid fa-paper-plane mr-1.5"></i> Gửi lời mời hẹn hò (500 LC)
+                    </button>
+                </div>
+
+                <!-- Danh sách lời mời hẹn hò -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-pink-100 space-y-3">
+                    <h3 class="text-sm font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fa-solid fa-ticket text-pink-500"></i> Lịch Hẹn & Lời Mời
+                    </h3>
+                    <div id="date-invites-list" class="space-y-2.5">
+                        <p class="text-center text-xs text-gray-400 py-4">Chưa có lời mời hẹn hò nào.</p>
+                    </div>
+                </div>
+            </div>
+
         </main>
 
         <!-- THANH ĐIỀU HƯỚNG DƯỚI CÙNG -->
-        <nav class="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-pink-100 px-6 py-2 flex items-center justify-between z-40 rounded-t-3xl shadow-lg">
-            <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl tab-active transition">
+        <nav class="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-pink-100 px-3 py-2 flex items-center justify-between z-40 rounded-t-3xl shadow-lg">
+            <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl tab-active transition">
                 <i class="fa-solid fa-heart text-lg"></i>
                 <span class="text-[10px] font-bold">Trang chủ</span>
             </button>
-            <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl text-gray-400 transition">
+            <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-gray-400 transition">
                 <i class="fa-regular fa-calendar-days text-lg"></i>
                 <span class="text-[10px] font-bold">Lịch & Lễ</span>
             </button>
-            <button onclick="switchTab('gallery')" id="nav-gallery" class="flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl text-gray-400 transition">
+            <button onclick="switchTab('shop')" id="nav-shop" class="flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-gray-400 transition">
+                <i class="fa-solid fa-store text-lg"></i>
+                <span class="text-[10px] font-bold">Ví & Shop</span>
+            </button>
+            <button onclick="switchTab('gallery')" id="nav-gallery" class="flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-gray-400 transition">
                 <i class="fa-regular fa-images text-lg"></i>
                 <span class="text-[10px] font-bold">Thư viện</span>
             </button>
@@ -505,6 +590,11 @@
         let myProfile = null;
         let partnerProfile = null;
         let customDates = [];
+        let dateInvites = [];
+        let initialMessagesLoaded = false;
+        let initialPartnerLoaded = false;
+        let lastPartnerActivity = "";
+        let lastPartnerLove = null;
         let tempAvatarBase64 = "";
         let mediaRecorder = null;
         let audioChunks = [];
@@ -516,10 +606,133 @@
             members: {}, // key: `${roomCode}__${email}`
             messages: {}, // key: roomCode -> []
             gallery: {}, // key: roomCode -> []
-            dates: {} // key: roomCode -> []
+            dates: {}, // key: roomCode -> []
+            invites: {} // key: roomCode -> []
         };
+        // Hàm tiện ích hiển thị thông báo trong app
+        window.showToast = function(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 2500);
+        }
 
-        // Xác thực ban đầu (Rule 3)
+        // Thông báo ngoài trang web (Web Notification API)
+        window.requestNotificationPermission = async function() {
+            if (!("Notification" in window)) {
+                showToast("Trình duyệt này không hỗ trợ thông báo ngoài web");
+                return;
+            }
+            const perm = await Notification.requestPermission();
+            const btn = document.getElementById('btn-enable-notif');
+            if (perm === "granted") {
+                btn.innerHTML = '<i class="fa-solid fa-bell text-sm text-pink-500"></i>';
+                showToast("Đã bật thông báo ngoài trang web! 🔔");
+                sendBrowserNotification("LoveMeter", "Bạn sẽ nhận thông báo khi có tin nhắn hoặc cập nhật mới 💕");
+            } else {
+                showToast("Bạn đã từ chối quyền thông báo");
+            }
+        }
+
+        function sendBrowserNotification(title, body) {
+            if ("Notification" in window && Notification.permission === "granted") {
+                try {
+                    new Notification(title, {
+                        body: body,
+                        icon: "https://placehold.co/128x128/FF8DA1/FFFFFF?text=LM"
+                    });
+                } catch (e) {
+                    console.warn("Notification error:", e);
+                }
+            }
+        }
+
+        // Áp dụng giao diện trang trí theo sự kiện / mùa lễ
+        function applySeasonalTheme() {
+            const now = new Date();
+            const m = now.getMonth() + 1;
+            const d = now.getDate();
+            const layer = document.getElementById('seasonal-effects-layer');
+            const banner = document.getElementById('seasonal-banner');
+            const bIcon = document.getElementById('seasonal-banner-icon');
+            const bText = document.getElementById('seasonal-banner-text');
+
+            let theme = null;
+            if (m === 12) {
+                theme = {
+                    particles: ['❄️', '❅', '🎄'],
+                    bg: 'bg-sky-50',
+                    bannerClass: 'bg-sky-50 text-sky-700 border-sky-200',
+                    icon: '🎄',
+                    text: 'Giáng Sinh An Lành! Chúc hai bạn một mùa đông thật ấm áp ❄️'
+                };
+            } else if ((m === 1) || (m === 2 && d <= 10)) {
+                theme = {
+                    particles: ['🌸', '🧧', '✨'],
+                    bg: 'bg-rose-50',
+                    bannerClass: 'bg-rose-50 text-rose-700 border-rose-200',
+                    icon: '🧧',
+                    text: 'Chúc Mừng Năm Mới! Năm mới hai đứa càng thêm yêu thương nhé 🌸'
+                };
+            } else if (m === 2 && d >= 11 && d <= 16) {
+                theme = {
+                    particles: ['💕', '💗', '🌹'],
+                    bg: 'bg-pink-50',
+                    bannerClass: 'bg-pink-100 text-pink-700 border-pink-200',
+                    icon: '🌹',
+                    text: 'Happy Valentine’s Day! Yêu thương đong đầy mỗi ngày 💕'
+                };
+            } else if ((m === 3 && d === 8) || (m === 10 && d === 20)) {
+                theme = {
+                    particles: ['🌷', '🌸', '💖'],
+                    bg: 'bg-pink-50',
+                    bannerClass: 'bg-pink-50 text-pink-700 border-pink-200',
+                    icon: '🌷',
+                    text: 'Chúc mừng ngày của một nửa yêu thương! 💐'
+                };
+            }
+
+            if (!theme) return;
+            document.body.classList.remove('bg-cream');
+            document.body.classList.add(theme.bg);
+            banner.className = `rounded-3xl p-3.5 shadow-sm border flex items-center gap-3 text-xs font-bold ${theme.bannerClass}`;
+            bIcon.textContent = theme.icon;
+            bText.textContent = theme.text;
+            banner.classList.remove('hidden');
+
+            layer.innerHTML = '';
+            for (let i = 0; i < 14; i++) {
+                const span = document.createElement('span');
+                span.className = 'seasonal-particle';
+                span.textContent = theme.particles[i % theme.particles.length];
+                span.style.left = `${Math.random() * 100}vw`;
+                span.style.fontSize = `${14 + Math.random() * 12}px`;
+                span.style.animationDuration = `${7 + Math.random() * 6}s`;
+                span.style.animationDelay = `${Math.random() * 5}s`;
+                layer.appendChild(span);
+            }
+        }
+
+        // Thưởng đăng nhập mỗi ngày +100 LC
+        async function checkDailyLoginReward() {
+            if (!myProfile) return;
+            const todayStr = new Date().toISOString().split('T')[0];
+            if (myProfile.lastLoginRewardDate === todayStr) return;
+
+            const newBalance = (myProfile.coins || 0) + 100;
+            const updates = { coins: newBalance, lastLoginRewardDate: todayStr };
+            myProfile.coins = newBalance;
+            myProfile.lastLoginRewardDate = todayStr;
+
+            if (useCloud) {
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+                await setDoc(ref, updates, { merge: true });
+            }
+            renderWallet();
+            showToast("Điểm danh hôm nay: +100 LC! 💰");
+        }
+
+        // Đăng nhập Firebase ẩn danh hoặc chuyển sang chế độ xem thử
         async function initAuth() {
             if (!useCloud) {
                 currentUser = { uid: 'local-demo-user' };
@@ -657,6 +870,9 @@
                 dislikes: "",
                 dream: "",
                 loveLevel: 100,
+                coins: 100, // Thưởng ngày đầu vào phòng
+                spentCoins: 0,
+                lastLoginRewardDate: new Date().toISOString().split('T')[0],
                 activity: "Mới vào phòng 💕",
                 updatedAt: Date.now()
             };
@@ -678,9 +894,11 @@
             document.getElementById('screen-setup').classList.add('hidden');
             document.getElementById('screen-app').classList.remove('hidden');
             document.getElementById('display-room-code').textContent = roomCode;
+            applySeasonalTheme();
 
             if (!useCloud) {
                 syncMemoryUI();
+                checkDailyLoginReward();
                 return;
             }
 
@@ -696,7 +914,22 @@
                 });
                 myProfile = me;
                 partnerProfile = partner;
+                if (partner) {
+                    if (initialPartnerLoaded) {
+                        if (partner.activity !== lastPartnerActivity && partner.activity) {
+                            sendBrowserNotification(`${partner.name} cập nhật trạng thái`, partner.activity);
+                        }
+                        if (lastPartnerLove !== null && partner.loveLevel !== lastPartnerLove) {
+                            sendBrowserNotification(`${partner.name} đổi thanh tình cảm`, `Hiện tại: ${partner.loveLevel}% - ${getLoveStatusText(partner.loveLevel)}`);
+                        }
+                    }
+                    lastPartnerActivity = partner.activity || "";
+                    lastPartnerLove = partner.loveLevel;
+                    initialPartnerLoaded = true;
+                }
+                checkDailyLoginReward();
                 renderProfiles();
+                renderWallet();
                 renderCalendar();
             }, (err) => console.error("Members error:", err));
 
@@ -706,6 +939,14 @@
                 const msgs = [];
                 snapshot.forEach(d => msgs.push({ id: d.id, ...d.data() }));
                 msgs.sort((a, b) => a.createdAt - b.createdAt);
+                if (initialMessagesLoaded) {
+                    const latest = msgs[msgs.length - 1];
+                    if (latest && latest.senderEmail !== myEmail) {
+                        const preview = latest.type === 'text' ? latest.content : (latest.type === 'image' ? 'Đã gửi một hình ảnh 📷' : 'Đã gửi một ghi âm 🎤');
+                        sendBrowserNotification(`Tin nhắn từ ${latest.senderName}`, preview);
+                    }
+                }
+                initialMessagesLoaded = true;
                 renderMessages(msgs);
             }, (err) => console.error("Chat error:", err));
 
@@ -725,6 +966,15 @@
                 snapshot.forEach(d => customDates.push({ id: d.id, ...d.data() }));
                 renderCalendar();
             }, (err) => console.error("Dates error:", err));
+
+            // 5. Lắng nghe lời mời hẹn hò (Cửa hàng 500 LC)
+            const invitesRef = collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_invites`);
+            onSnapshot(invitesRef, (snapshot) => {
+                dateInvites = [];
+                snapshot.forEach(d => dateInvites.push({ id: d.id, ...d.data() }));
+                dateInvites.sort((a, b) => b.createdAt - a.createdAt);
+                renderDateInvites();
+            }, (err) => console.error("Invites error:", err));
         }
 
         function syncMemoryUI() {
@@ -736,395 +986,110 @@
                 }
             });
             customDates = memoryStore.dates[roomCode] || [];
+            dateInvites = memoryStore.invites[roomCode] || [];
             renderProfiles();
+            renderWallet();
+            renderDateInvites();
             renderCalendar();
             renderMessages(memoryStore.messages[roomCode] || []);
             renderGallery(memoryStore.gallery[roomCode] || []);
         }
 
-        // Hiển thị thông tin & thanh tình cảm của hai bạn
-        function renderProfiles() {
-            if (myProfile) {
-                document.getElementById('me-name').textContent = myProfile.name;
-                const mNick = document.getElementById('me-nickname');
-                if (myProfile.nickname) {
-                    mNick.textContent = myProfile.nickname;
-                    mNick.classList.remove('hidden');
-                } else mNick.classList.add('hidden');
-
-                document.getElementById('me-avatar').src = myProfile.avatar || "https://placehold.co/100x100/FFFFFF/E5E7EB?text=+";
-                document.getElementById('me-activity').innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span><span>${myProfile.activity || "Chưa cập nhật trạng thái"}</span>`;
-                document.getElementById('me-love-val').textContent = `${myProfile.loveLevel}%`;
-                document.getElementById('me-love-slider').value = myProfile.loveLevel;
-                document.getElementById('me-love-status').textContent = getLoveStatusText(myProfile.loveLevel);
-                document.getElementById('me-home-likes').textContent = myProfile.likes || "Chưa cập nhật";
-                document.getElementById('me-home-dislikes').textContent = myProfile.dislikes || "Chưa cập nhật";
-                document.getElementById('me-home-dream').textContent = myProfile.dream || "Chưa cập nhật";
-            }
-
-            if (partnerProfile) {
-                document.getElementById('partner-name').textContent = partnerProfile.name;
-                const pNick = document.getElementById('partner-nickname');
-                if (partnerProfile.nickname) {
-                    pNick.textContent = partnerProfile.nickname;
-                    pNick.classList.remove('hidden');
-                } else pNick.classList.add('hidden');
-
-                document.getElementById('partner-avatar').src = partnerProfile.avatar || "https://placehold.co/100x100/FFFFFF/E5E7EB?text=?";
-                document.getElementById('partner-activity').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span><span>${partnerProfile.activity || "Chưa cập nhật"}</span>`;
-                document.getElementById('partner-love-val').textContent = `${partnerProfile.loveLevel}%`;
-                document.getElementById('partner-love-bar').style.width = `${partnerProfile.loveLevel}%`;
-                document.getElementById('partner-love-status').textContent = getLoveStatusText(partnerProfile.loveLevel);
-                document.getElementById('partner-home-bio').classList.remove('hidden');
-                document.getElementById('partner-home-likes').textContent = partnerProfile.likes || "Chưa cập nhật";
-                document.getElementById('partner-home-dislikes').textContent = partnerProfile.dislikes || "Chưa cập nhật";
-                document.getElementById('partner-home-dream').textContent = partnerProfile.dream || "Chưa cập nhật";
-            }
-        }
-
-        // Kéo thanh tình cảm
-        window.handleSliderInput = function(val) {
-            document.getElementById('me-love-val').textContent = `${val}%`;
-            document.getElementById('me-love-status').textContent = getLoveStatusText(val);
-        }
-
-        window.saveLoveLevel = async function(val) {
+        // Ví LC & Cửa hàng Hẹn Hò (500 LC)
+        function renderWallet() {
             if (!myProfile) return;
-            if (!useCloud) {
-                myProfile.loveLevel = Number(val);
-                myProfile.updatedAt = Date.now();
+            document.getElementById('wallet-balance').textContent = myProfile.coins || 0;
+            document.getElementById('wallet-spent').textContent = myProfile.spentCoins || 0;
+        }
+
+        window.sendDateInvite = async function() {
+            const dateVal = document.getElementById('date-invite-day').value;
+            const plan = document.getElementById('date-invite-plan').value.trim();
+            if (!dateVal || !plan) {
+                showToast("Hãy chọn ngày và ghi kế hoạch cuộc hẹn nhé!");
                 return;
             }
-            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
-            await setDoc(ref, { loveLevel: Number(val), updatedAt: Date.now() }, { merge: true });
-        }
-
-        // Cập nhật trạng thái hoạt động nhanh (giới hạn 50 từ)
-        window.updateQuickActivity = async function() {
-            const val = document.getElementById('quick-activity-input').value.trim();
-            if (!val) return;
-            const wordCount = val.split(/\s+/).length;
-            if (wordCount > 50) {
-                showToast(`Tối đa 50 từ thôi nhé! (Hiện tại: ${wordCount} từ)`);
+            const currentCoins = myProfile.coins || 0;
+            if (currentCoins < 500) {
+                showToast(`Bạn chưa đủ 500 LC (Hiện có: ${currentCoins} LC)`);
                 return;
             }
-            if (!useCloud) {
-                myProfile.activity = val;
-                myProfile.updatedAt = Date.now();
-                renderProfiles();
-                document.getElementById('quick-activity-input').value = "";
-                showToast("Đã cập nhật trạng thái!");
-                return;
-            }
-            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
-            await setDoc(ref, { activity: val, updatedAt: Date.now() }, { merge: true });
-            document.getElementById('quick-activity-input').value = "";
-            showToast("Đã cập nhật trạng thái!");
-        }
-
-        // Chỉnh sửa hồ sơ cá nhân
-        window.openEditProfileModal = function() {
-            if (!myProfile) return;
-            tempAvatarBase64 = myProfile.avatar || "";
-            document.getElementById('edit-avatar-preview').src = tempAvatarBase64 || "https://placehold.co/120x120/FFFFFF/E5E7EB?text=+";
-            document.getElementById('edit-nickname').value = myProfile.nickname || "";
-            document.getElementById('edit-likes').value = myProfile.likes || "";
-            document.getElementById('edit-dislikes').value = myProfile.dislikes || "";
-            document.getElementById('edit-dream').value = myProfile.dream || "";
-            document.getElementById('modal-edit-profile').classList.remove('hidden');
-        }
-
-        window.previewAndCompressAvatar = function(input) {
-            if (input.files && input.files[0]) {
-                compressImage(input.files[0], 300, (base64) => {
-                    tempAvatarBase64 = base64;
-                    document.getElementById('edit-avatar-preview').src = base64;
-                });
-            }
-        }
-
-        window.saveMyProfile = async function() {
-            const updates = {
-                avatar: tempAvatarBase64,
-                nickname: document.getElementById('edit-nickname').value.trim(),
-                likes: document.getElementById('edit-likes').value.trim(),
-                dislikes: document.getElementById('edit-dislikes').value.trim(),
-                dream: document.getElementById('edit-dream').value.trim(),
-                updatedAt: Date.now()
-            };
-            if (!useCloud) {
-                Object.assign(myProfile, updates);
-                renderProfiles();
-                closeModal('modal-edit-profile');
-                showToast("Đã lưu hồ sơ!");
-                return;
-            }
-            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
-            await setDoc(ref, updates, { merge: true });
-            closeModal('modal-edit-profile');
-            showToast("Đã lưu hồ sơ!");
-        }
-
-        // Xem hồ sơ nửa kia
-        window.openPartnerProfileModal = function() {
-            if (!partnerProfile) {
-                showToast("Người ấy chưa vào phòng!");
-                return;
-            }
-            document.getElementById('view-partner-avatar').src = partnerProfile.avatar || "https://placehold.co/120x120/FFFFFF/E5E7EB?text=?";
-            document.getElementById('view-partner-name').textContent = partnerProfile.name;
-            document.getElementById('view-partner-nickname').textContent = partnerProfile.nickname ? `(${partnerProfile.nickname})` : "";
-            document.getElementById('view-partner-bday').textContent = `Sinh nhật: ${partnerProfile.birthday || "---"}`;
-            document.getElementById('view-partner-likes').textContent = partnerProfile.likes || "Chưa cập nhật";
-            document.getElementById('view-partner-dislikes').textContent = partnerProfile.dislikes || "Chưa cập nhật";
-            document.getElementById('view-partner-dream').textContent = partnerProfile.dream || "Chưa cập nhật";
-            document.getElementById('modal-partner-profile').classList.remove('hidden');
-        }
-
-        window.closeModal = function(id) {
-            document.getElementById(id).classList.add('hidden');
-        }
-
-        // Gửi tin nhắn văn bản
-        window.sendChatText = async function() {
-            const input = document.getElementById('chat-input');
-            const text = input.value.trim();
-            if (!text) return;
-            input.value = "";
-            const msgObj = {
-                senderEmail: myEmail,
-                senderName: myProfile.name,
-                type: 'text',
-                content: text,
+            const inviteObj = {
+                fromEmail: myEmail,
+                fromName: myProfile.name,
+                date: dateVal,
+                plan: plan,
+                cost: 500,
+                status: 'pending',
                 createdAt: Date.now()
             };
+            // Trừ tiền người gửi ngay khi đặt mua
+            const newCoins = currentCoins - 500;
+            const newSpent = (myProfile.spentCoins || 0) + 500;
+            myProfile.coins = newCoins;
+            myProfile.spentCoins = newSpent;
+
             if (!useCloud) {
-                memoryStore.messages[roomCode] = memoryStore.messages[roomCode] || [];
-                memoryStore.messages[roomCode].push(msgObj);
-                renderMessages(memoryStore.messages[roomCode]);
-                return;
-            }
-            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), msgObj);
-        }
-
-        // Gửi hình ảnh trong chat
-        window.sendChatImage = function(input) {
-            if (input.files && input.files[0]) {
-                compressImage(input.files[0], 500, async (base64) => {
-                    const msgObj = {
-                        senderEmail: myEmail,
-                        senderName: myProfile.name,
-                        type: 'image',
-                        content: base64,
-                        createdAt: Date.now()
-                    };
-                    if (!useCloud) {
-                        memoryStore.messages[roomCode] = memoryStore.messages[roomCode] || [];
-                        memoryStore.messages[roomCode].push(msgObj);
-                        renderMessages(memoryStore.messages[roomCode]);
-                        return;
-                    }
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), msgObj);
-                });
-                input.value = "";
-            }
-        }
-
-        // Ghi âm trực tiếp trong chat
-        window.startRecording = async function() {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                mediaRecorder = new MediaRecorder(stream);
-                audioChunks = [];
-                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-                mediaRecorder.start();
-
-                document.getElementById('recording-bar').classList.remove('hidden');
-                recordSeconds = 0;
-                document.getElementById('recording-timer').textContent = "00:00";
-                recordTimerInterval = setInterval(() => {
-                    recordSeconds++;
-                    const m = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
-                    const s = String(recordSeconds % 60).padStart(2, '0');
-                    document.getElementById('recording-timer').textContent = `${m}:${s}`;
-                }, 1000);
-            } catch (err) {
-                console.error("Mic error:", err);
-                showToast("Không thể truy cập micro. Hãy cấp quyền nhé!");
-            }
-        }
-
-        window.cancelRecording = function() {
-            if (mediaRecorder) {
-                mediaRecorder.stream.getTracks().forEach(t => t.stop());
-                mediaRecorder = null;
-            }
-            clearInterval(recordTimerInterval);
-            document.getElementById('recording-bar').classList.add('hidden');
-        }
-
-        window.stopAndSendRecording = function() {
-            if (!mediaRecorder) return;
-            mediaRecorder.onstop = () => {
-                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                const reader = new FileReader();
-                reader.onloadend = async () => {
-                    const msgObj = {
-                        senderEmail: myEmail,
-                        senderName: myProfile.name,
-                        type: 'audio',
-                        content: reader.result,
-                        createdAt: Date.now()
-                    };
-                    if (!useCloud) {
-                        memoryStore.messages[roomCode] = memoryStore.messages[roomCode] || [];
-                        memoryStore.messages[roomCode].push(msgObj);
-                        renderMessages(memoryStore.messages[roomCode]);
-                        return;
-                    }
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_messages`), msgObj);
-                };
-                reader.readAsDataURL(audioBlob);
-                mediaRecorder.stream.getTracks().forEach(t => t.stop());
-                mediaRecorder = null;
-            };
-            mediaRecorder.stop();
-            clearInterval(recordTimerInterval);
-            document.getElementById('recording-bar').classList.add('hidden');
-        }
-
-        // Hiển thị danh sách tin nhắn (ảnh không viền)
-        function renderMessages(msgs) {
-            const box = document.getElementById('chat-messages');
-            if (msgs.length === 0) {
-                box.innerHTML = `<p class="text-center text-xs text-gray-400 mt-10">Chưa có tin nhắn nào. Hãy nói lời yêu thương nhé! 💕</p>`;
-                return;
-            }
-            box.innerHTML = msgs.map(m => {
-                const isMe = m.senderEmail === myEmail;
-                const align = isMe ? "items-end" : "items-start";
-                let contentHtml = "";
-
-                if (m.type === 'text') {
-                    const bubble = isMe
-                        ? "bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-2xl rounded-tr-sm"
-                        : "bg-white text-gray-700 border border-pink-100 rounded-2xl rounded-tl-sm";
-                    contentHtml = `<div class="px-3.5 py-2 text-xs shadow-sm break-words max-w-[80%] ${bubble}">${m.content}</div>`;
-                } else if (m.type === 'image') {
-                    contentHtml = `<img src="${m.content}" class="rounded-2xl max-w-[72%] object-cover shadow-sm block">`;
-                } else if (m.type === 'audio') {
-                    contentHtml = `<audio controls src="${m.content}" class="h-9 max-w-[210px] rounded-full"></audio>`;
-                }
-
-                return `
-                    <div class="flex flex-col ${align} gap-1">
-                        <span class="text-[9px] text-gray-400 px-1">${m.senderName || ''}</span>
-                        ${contentHtml}
-                    </div>
-                `;
-            }).join('');
-            box.scrollTop = box.scrollHeight;
-        }
-
-        // Lịch & Ngày quan trọng (có đếm ngược & thông báo đúng ngày)
-        function getDaysUntil(month, day) {
-            const now = new Date();
-            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            let target = new Date(now.getFullYear(), month - 1, day);
-            if (target < today) {
-                target = new Date(now.getFullYear() + 1, month - 1, day);
-            }
-            const diffTime = target - today;
-            return Math.round(diffTime / (1000 * 60 * 60 * 24));
-        }
-
-        window.openAddDateModal = function() {
-            document.getElementById('new-date-title').value = "";
-            document.getElementById('new-date-value').value = "";
-            document.getElementById('modal-add-date').classList.remove('hidden');
-        }
-
-        window.saveCustomDate = async function() {
-            const title = document.getElementById('new-date-title').value.trim();
-            const dateVal = document.getElementById('new-date-value').value;
-            if (!title || !dateVal) {
-                showToast("Hãy nhập tên và chọn ngày nhé!");
-                return;
-            }
-            const [, month, day] = dateVal.split('-');
-            const dateObj = {
-                title: title,
-                month: Number(month),
-                day: Number(day),
-                dateStr: `${day}/${month}`,
-                createdAt: Date.now()
-            };
-            if (!useCloud) {
-                memoryStore.dates[roomCode] = memoryStore.dates[roomCode] || [];
-                memoryStore.dates[roomCode].push(dateObj);
-                customDates = memoryStore.dates[roomCode];
-                renderCalendar();
-                closeModal('modal-add-date');
-                showToast("Đã thêm vào lịch chung!");
-                return;
-            }
-            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_dates`), dateObj);
-            closeModal('modal-add-date');
-            showToast("Đã thêm vào lịch chung!");
-        }
-
-        function renderCalendar() {
-            const list = document.getElementById('important-dates-list');
-            const items = [
-                { title: "Lễ Tình Nhân (Valentine)", month: 2, day: 14, date: "14/02", icon: "fa-heart", color: "text-rose-500 bg-rose-50" },
-                { title: "Quốc tế Phụ nữ", month: 3, day: 8, date: "08/03", icon: "fa-fan", color: "text-pink-500 bg-pink-50" },
-                { title: "Phụ nữ Việt Nam", month: 10, day: 20, date: "20/10", icon: "fa-gift", color: "text-purple-500 bg-purple-50" },
-                { title: "Giáng Sinh (Noel)", month: 12, day: 25, date: "25/12", icon: "fa-snowflake", color: "text-blue-400 bg-blue-50" }
-            ];
-            if (myProfile && myProfile.birthday) {
-                const [, m, d] = myProfile.birthday.split('-');
-                items.push({ title: `Sinh nhật ${myProfile.name} (Bạn)`, month: Number(m), day: Number(d), date: `${d}/${m}`, icon: "fa-cake-candles", color: "text-pink-600 bg-soft-pink" });
-            }
-            if (partnerProfile && partnerProfile.birthday) {
-                const [, m, d] = partnerProfile.birthday.split('-');
-                items.push({ title: `Sinh nhật ${partnerProfile.name} ❤️`, month: Number(m), day: Number(d), date: `${d}/${m}`, icon: "fa-cake-candles", color: "text-rose-600 bg-rose-100" });
-            }
-            customDates.forEach(cd => {
-                items.push({ title: cd.title, month: cd.month, day: cd.day, date: cd.dateStr, icon: "fa-star", color: "text-amber-500 bg-amber-50" });
-            });
-
-            // Tính số ngày còn lại và sắp xếp từ gần nhất đến xa nhất
-            const enriched = items.map(it => ({ ...it, daysLeft: getDaysUntil(it.month, it.day) }));
-            enriched.sort((a, b) => a.daysLeft - b.daysLeft);
-
-            // Kiểm tra nếu hôm nay có ngày đặc biệt -> Hiện thông báo ở Trang chủ
-            const todayEvents = enriched.filter(it => it.daysLeft === 0);
-            const banner = document.getElementById('today-special-banner');
-            const bannerText = document.getElementById('today-special-text');
-            if (todayEvents.length > 0) {
-                bannerText.textContent = todayEvents.map(e => e.title).join(' & ');
-                banner.classList.remove('hidden');
+                inviteObj.id = 'local_' + Date.now();
+                memoryStore.invites[roomCode] = memoryStore.invites[roomCode] || [];
+                memoryStore.invites[roomCode].unshift(inviteObj);
+                dateInvites = memoryStore.invites[roomCode];
+                renderWallet();
+                renderDateInvites();
             } else {
-                banner.classList.add('hidden');
+                const meRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+                await setDoc(meRef, { coins: newCoins, spentCoins: newSpent }, { merge: true });
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_invites`), inviteObj);
             }
+            document.getElementById('date-invite-day').value = "";
+            document.getElementById('date-invite-plan').value = "";
+            showToast("Đã gửi lời mời hẹn hò! Đợi người ấy đồng ý nhé 💕");
+        }
 
-            list.innerHTML = enriched.map(it => {
-                const badgeText = it.daysLeft === 0 ? "Hôm nay! 🎉" : `Còn ${it.daysLeft} ngày`;
-                const badgeClass = it.daysLeft === 0
-                    ? "bg-rose-500 text-white border-rose-500"
-                    : "bg-white text-pink-500 border-pink-100";
+        window.acceptDateInvite = async function(inviteId) {
+            const inv = dateInvites.find(i => i.id === inviteId);
+            if (!inv || inv.status !== 'pending') return;
+
+            const newCoins = (myProfile.coins || 0) + inv.cost;
+            myProfile.coins = newCoins;
+            inv.status = 'accepted';
+
+            if (!useCloud) {
+                renderWallet();
+                renderDateInvites();
+                showToast(`Đã chấp nhận! Bạn nhận được +${inv.cost} LC 💰`);
+                return;
+            }
+            const invRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_invites`, inviteId);
+            await setDoc(invRef, { status: 'accepted' }, { merge: true });
+            const meRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, myEmail);
+            await setDoc(meRef, { coins: newCoins }, { merge: true });
+            showToast(`Đã chấp nhận! Bạn nhận được +${inv.cost} LC 💰`);
+        }
+
+        function renderDateInvites() {
+            const box = document.getElementById('date-invites-list');
+            if (dateInvites.length === 0) {
+                box.innerHTML = `<p class="text-center text-xs text-gray-400 py-4">Chưa có lời mời hẹn hò nào.</p>`;
+                return;
+            }
+            box.innerHTML = dateInvites.map(inv => {
+                const isMine = inv.fromEmail === myEmail;
+                let actionHtml = '';
+                if (inv.status === 'accepted') {
+                    actionHtml = `<span class="text-[11px] font-bold text-green-600 bg-green-50 px-2.5 py-1 rounded-full">Đã chốt kèo ❤️</span>`;
+                } else if (isMine) {
+                    actionHtml = `<span class="text-[11px] font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full">Đang chờ người ấy...</span>`;
+                } else {
+                    actionHtml = `<button onclick="acceptDateInvite('${inv.id}')" class="text-[11px] font-bold text-white bg-pink-500 px-3 py-1.5 rounded-full active:scale-95 transition">Nhận kèo (+500 LC)</button>`;
+                }
                 return `
-                    <div class="flex items-center justify-between p-3 rounded-2xl bg-cream border border-pink-100">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-full ${it.color} flex items-center justify-center flex-shrink-0">
-                                <i class="fa-solid ${it.icon}"></i>
-                            </div>
-                            <div>
-                                <span class="font-bold text-sm text-gray-700 block">${it.title}</span>
-                                <span class="text-[11px] text-gray-400 font-semibold">${it.date}</span>
-                            </div>
+                    <div class="p-3 rounded-2xl bg-cream border border-pink-100 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-gray-800">${inv.fromName} • ${inv.date}</span>
+                            ${actionHtml}
                         </div>
-                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${badgeClass}">${badgeText}</span>
+                        <p class="text-xs text-gray-600">${inv.plan}</p>
                     </div>
                 `;
             }).join('');
@@ -1169,7 +1134,7 @@
 
         // Chuyển tab
         window.switchTab = function(tab) {
-            ['home', 'calendar', 'gallery'].forEach(t => {
+            ['home', 'calendar', 'shop', 'gallery'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
                 const btn = document.getElementById(`nav-${t}`);
                 btn.classList.remove('tab-active');
@@ -1184,3 +1149,5 @@
 </body>
 </html>
 ```
+            
+                                            
