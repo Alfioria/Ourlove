@@ -1,22 +1,5 @@
-
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>LoveSpace - Thế Giới Riêng Của Hai Đứa</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Three.js for 3D Shared House & Pet -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+```html
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Bridge for real-time cloud room sync across 2 devices
         window.LoveCloud = {
@@ -53,6 +36,44 @@
                 } catch (err) {
                     console.warn('Chưa kết nối được đồng bộ trực tuyến:', err);
                     return false;
+                }
+            },
+            async checkAndJoinRoom(roomCode, myUid) {
+                if (!this.ready || !this.user || !roomCode) return { ok: true, memberIds: [myUid] };
+                try {
+                    const roomRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'rooms', roomCode);
+                    const snap = await getDoc(roomRef);
+                    if (!snap.exists()) {
+                        return { ok: false, reason: 'Không tìm thấy phòng với mã này!' };
+                    }
+                    const data = snap.data();
+                    const members = Array.isArray(data.memberIds) ? data.memberIds : [];
+                    if (members.includes(myUid)) {
+                        return { ok: true, memberIds: members };
+                    }
+                    if (members.length >= 2) {
+                        return { ok: false, reason: 'Phòng này đã đủ 2 người! Người thứ 3 không thể vào.' };
+                    }
+                    const updatedMembers = [...members, myUid];
+                    await setDoc(roomRef, { memberIds: updatedMembers, updatedAt: Date.now() }, { merge: true });
+                    return { ok: true, memberIds: updatedMembers };
+                } catch (err) {
+                    console.warn('Lỗi kiểm tra phòng:', err);
+                    return { ok: true, memberIds: [myUid] };
+                }
+            },
+            async createRoomDoc(roomCode, myUid, initialPayload) {
+                if (!this.ready || !this.user || !roomCode) return;
+                try {
+                    const roomRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'rooms', roomCode);
+                    await setDoc(roomRef, {
+                        ...initialPayload,
+                        roomCode,
+                        memberIds: [myUid],
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                } catch (err) {
+                    console.warn('Không thể tạo phòng trên đám mây:', err);
                 }
             },
             subscribeRoom(roomCode, onData) {
@@ -834,9 +855,9 @@
             partner: {
                 name: 'Người ấy', dob: '2002-12-25', avatar: '', hobbies: 'Nghe nhạc, uống trà sữa',
                 dislikes: 'Nói dối', dream: 'Đi du lịch cùng nhau', love: 100,
-                statusText: 'Nhớ bạn quá trời luôn!', online: true
+                statusText: 'Chưa có trạng thái mới'
             },
-            messages: [
+            messages: [],
                 { sender: 'partner', type: 'text', content: 'Chào mừng đến với ngôi nhà nhỏ của hai đứa nha 💕', time: 'Vừa xong' }
             ],
             gallery: [],
@@ -880,7 +901,7 @@
                     if (Array.isArray(remote.houseFurniture)) state.houseFurniture = remote.houseFurniture;
                     if (remote.pet) state.pet = { ...state.pet, ...remote.pet };
                     if (remote.partner && remote.partner.email !== state.me.email) {
-                        state.partner = { ...state.partner, ...remote.partner, online: true };
+                        state.partner = { ...state.partner, ...remote.partner };
                     }
                     saveState(true);
                     renderProfiles();
@@ -913,47 +934,47 @@
             return day < signs[month - 1][1] ? signs[month - 1][0] : signs[month][0];
         }
 
-        /* ==============================================================
-         * AUTHENTICATION & ROOM LOGIC
-         * ============================================================== */
-        function switchAuthTab(tab) {
-            const createBtn = document.getElementById('tab-create-btn');
-            const joinBtn = document.getElementById('tab-join-btn');
-            const formCreate = document.getElementById('form-create');
-            const formJoin = document.getElementById('form-join');
-            if (tab === 'create') {
-                createBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-white text-roseDeep shadow-sm transition';
-                joinBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold text-gray-500 transition';
-                formCreate.classList.remove('hidden');
-                formJoin.classList.add('hidden');
-            } else {
-                joinBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-white text-roseDeep shadow-sm transition';
-                createBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold text-gray-500 transition';
-                formJoin.classList.remove('hidden');
-                formCreate.classList.add('hidden');
-            }
-        }
-
-        function handleCreateRoom(e) {
+        async function handleCreateRoom(e) {
             e.preventDefault();
             const code = 'LOVE-' + Math.floor(1000 + Math.random() * 9000);
+            const myUid = (window.LoveCloud && window.LoveCloud.user) ? window.LoveCloud.user.uid : 'local-' + Date.now();
             state.loggedIn = true;
             state.roomCode = code;
+            state.myUid = myUid;
             state.me.email = document.getElementById('create-email').value.trim();
             state.me.name = document.getElementById('create-name').value.trim();
             state.me.dob = document.getElementById('create-dob').value;
             checkDailyQuestsReset();
             completeQuest('login');
             saveState();
+            if (window.LoveCloud && window.LoveCloud.ready) {
+                await window.LoveCloud.createRoomDoc(code, myUid, {
+                    messages: state.messages,
+                    gallery: state.gallery,
+                    customEvents: state.customEvents,
+                    houseFurniture: state.houseFurniture,
+                    pet: state.pet,
+                    partner: state.me
+                });
+            }
             bootApp();
             showToast(`Đã tạo phòng! Mã phòng của bạn là ${code}`, 'fa-sparkles');
         }
 
-        function handleJoinRoom(e) {
+        async function handleJoinRoom(e) {
             e.preventDefault();
             const code = document.getElementById('join-code').value.trim().toUpperCase();
+            const myUid = (window.LoveCloud && window.LoveCloud.user) ? window.LoveCloud.user.uid : 'local-' + Date.now();
+            if (window.LoveCloud && window.LoveCloud.ready) {
+                const check = await window.LoveCloud.checkAndJoinRoom(code, myUid);
+                if (!check.ok) {
+                    showToast(check.reason, 'fa-lock');
+                    return;
+                }
+            }
             state.loggedIn = true;
             state.roomCode = code;
+            state.myUid = myUid;
             state.me.name = document.getElementById('join-name').value.trim();
             state.me.dob = document.getElementById('join-dob').value;
             checkDailyQuestsReset();
@@ -1073,18 +1094,6 @@
             document.getElementById('home-partner-hobbies').innerText = `Sở thích: ${state.partner.hobbies}`;
             document.getElementById('partner-status-display').innerText = `"${state.partner.statusText}"`;
 
-            const dot = document.getElementById('partner-online-dot');
-            const badge = document.getElementById('partner-status-badge');
-            if (state.partner.online) {
-                dot.className = 'absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white';
-                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold';
-                badge.innerText = 'Online';
-            } else {
-                dot.className = 'absolute bottom-0 right-0 w-4 h-4 rounded-full bg-gray-400 border-2 border-white';
-                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-bold';
-                badge.innerText = 'Offline';
-            }
-
             // Fill Profile Edit Inputs
             document.getElementById('prof-name').value = state.me.name || '';
             document.getElementById('prof-dob').value = state.me.dob || '';
@@ -1184,20 +1193,7 @@
             saveState();
             renderChat();
             playTingSound();
-
-            // Simulate gentle auto-reply for testing notifications
-            setTimeout(() => {
-                const replies = ['Dạ nghe nè 💕', 'Thương quá chừng luôn á!', 'Nhớ chụp hình gửi tui xem nha 🥺', 'Tối nay đi ăn gì ta?'];
-                const r = replies[Math.floor(Math.random() * replies.length)];
-                state.messages.push({ sender: 'partner', type: 'text', content: r, time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) });
-                saveState();
-                renderChat();
-                triggerPushNotification(state.partner.name, r);
-                if (document.getElementById('view-chat').classList.contains('hidden')) {
-                    unreadChat = true;
-                    document.getElementById('home-chat-dot').classList.remove('hidden');
-                    document.getElementById('nav-chat-dot').classList.remove('hidden');
-                }
+        }
             }, 2000);
         }
 
