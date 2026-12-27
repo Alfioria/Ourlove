@@ -400,9 +400,6 @@
                             <div class="bg-white/80 px-3 py-2 rounded-xl border border-orange-100 mt-1 min-h-[34px] flex items-center">
                                 <p id="partner-status-display" class="text-xs italic text-gray-600">"Chưa có trạng thái mới hôm nay"</p>
                             </div>
-                            <div class="flex justify-end">
-                                <button onclick="togglePartnerOnlineDemo()" class="text-[10px] text-gray-400 hover:text-gray-600 underline">Mô phỏng Online/Offline</button>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -1133,12 +1130,6 @@
                 showToast('Đã cập nhật ảnh đại diện!', 'fa-image');
             };
             reader.readAsDataURL(file);
-        }
-
-        function togglePartnerOnlineDemo() {
-            state.partner.online = !state.partner.online;
-            saveState();
-            renderProfiles();
         }
 
         /* ==============================================================
