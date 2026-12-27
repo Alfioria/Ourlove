@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -101,8 +102,8 @@
 
             <!-- Tabs Tạo phòng / Vào phòng -->
             <div class="flex bg-blush p-1 rounded-2xl mb-5">
-                <button onclick="switchAuthTab('create')" id="tab-create" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-roseDeep shadow-sm transition-all">Tạo phòng mới</button>
-                <button onclick="switchAuthTab('join')" id="tab-join" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-textMuted transition-all">Vào phòng đã có</button>
+                <button type="button" onclick="switchAuthTab('create')" id="tab-create" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-roseDeep shadow-sm transition-all">Tạo phòng mới</button>
+                <button type="button" onclick="switchAuthTab('join')" id="tab-join" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-textMuted transition-all">Vào phòng đã có</button>
             </div>
 
             <!-- Form Tạo phòng -->
@@ -252,8 +253,7 @@
                     <div class="bg-white rounded-3xl p-4 shadow-sm border border-blush flex flex-col gap-3">
                         <div class="flex items-center gap-3">
                             <div class="relative">
-                                <img id="avatar-partner" src="https://placehold.co/100x100/FFEBF0/C9184A?text=LOVE" class="w-14 h-14 rounded-full object-cover border-2 border-roseSoft cursor-pointer" onclick="document.getElementById('upload-avatar-partner').click()">
-                                <input type="file" id="upload-avatar-partner" accept="image/*" class="hidden" onchange="handleAvatarUpload(event, 'partner')">
+                                <img id="avatar-partner" src="https://placehold.co/100x100/FFEBF0/C9184A?text=LOVE" class="w-14 h-14 rounded-full object-cover border-2 border-roseSoft">
                                 <!-- Chấm trạng thái hoạt động -->
                                 <span id="online-dot-partner" class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-gray-400 border-2 border-white rounded-full" title="Ngoại tuyến"></span>
                             </div>
@@ -411,7 +411,7 @@
                 <span class="text-[10px] font-semibold mt-0.5">Kỷ niệm</span>
             </button>
             <button onclick="switchPage('calendar')" id="nav-calendar" class="nav-btn flex flex-col items-center text-textMuted p-1.5">
-                <i class="fa-solid fa-calendar-heart text-lg fa-calendar-days"></i>
+                <i class="fa-solid fa-calendar-days text-lg"></i>
                 <span class="text-[10px] font-semibold mt-0.5">Lịch</span>
             </button>
             <button onclick="switchPage('shop')" id="nav-shop" class="nav-btn flex flex-col items-center text-textMuted p-1.5">
@@ -442,7 +442,6 @@
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Cấu hình Firebase của bạn
         const firebaseConfig = {
             apiKey: "AIzaSyAon2WpLaleZknnItlP3PHwjIFZwMs-nMU",
             authDomain: "ourhomeloving.firebaseapp.com",
@@ -453,32 +452,40 @@
             measurementId: "G-GCJ044Z6ZS"
         };
 
-        const fbApp = initializeApp(firebaseConfig);
-        const fbAuth = getAuth(fbApp);
-        const fbDb = getFirestore(fbApp);
+        try {
+            const fbApp = initializeApp(firebaseConfig);
+            const fbAuth = getAuth(fbApp);
+            const fbDb = getFirestore(fbApp);
 
-        // Đưa biến ra global để các hàm hiện có sử dụng
-        window.fbDb = fbDb;
-        window.fbAuth = fbAuth;
-        window.fbDoc = doc;
-        window.fbSetDoc = setDoc;
-        window.fbOnSnapshot = onSnapshot;
-        window.fbCollection = collection;
-        window.fbAddDoc = addDoc;
+            window.fbDb = fbDb;
+            window.fbAuth = fbAuth;
+            window.fbDoc = doc;
+            window.fbSetDoc = setDoc;
+            window.fbOnSnapshot = onSnapshot;
+            window.fbCollection = collection;
+            window.fbAddDoc = addDoc;
 
-        // Đăng nhập ẩn danh để đủ quyền đọc/ghi Firestore
-        signInAnonymously(fbAuth)
-            .then(() => {
-                window.fbReady = true;
-                if (window.appState && window.appState.loggedIn && window.startRoomSync) {
-                    window.startRoomSync(window.appState.roomCode);
-                }
-            })
-            .catch(err => console.error("Firebase Auth Error:", err));
+            signInAnonymously(fbAuth)
+                .then(() => {
+                    window.fbReady = true;
+                    if (window.appState && window.appState.loggedIn && window.startRoomSync) {
+                        window.startRoomSync(window.appState.roomCode);
+                    }
+                })
+                .catch(err => console.error("Firebase Auth Error:", err));
+        } catch (e) {
+            console.error("Firebase Init Error:", e);
+        }
     </script>
 
     <script>
-        // ================= TRẠNG THÁI ỨNG DỤNG (In-Memory + Tự nhớ phiên) =================
+        // ================= BIẾN TOÀN CỤC & TRẠNG THÁI =================
+        const STORAGE_KEY = 'lovespace_session_v1';
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let toastTimer = null;
+
         let appState = {
             loggedIn: false,
             roomCode: '',
@@ -505,24 +512,127 @@
         };
         window.appState = appState;
 
+        // ================= HÀM TIỆN ÍCH CƠ BẢN (ĐÃ BỔ SUNG ĐẦY ĐỦ) =================
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+
+        function saveSession() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Không thể lưu localStorage:', e);
+            }
+        }
+
+        function loadSession() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = { ...appState, ...parsed };
+                    window.appState = appState;
+                }
+            } catch (e) {
+                console.warn('Lỗi đọc session:', e);
+            }
+        }
+
+        function switchAuthTab(tab) {
+            const tabCreate = document.getElementById('tab-create');
+            const tabJoin = document.getElementById('tab-join');
+            const formCreate = document.getElementById('form-create');
+            const formJoin = document.getElementById('form-join');
+
+            if (tab === 'create') {
+                tabCreate.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-roseDeep shadow-sm transition-all";
+                tabJoin.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold text-textMuted transition-all";
+                formCreate.classList.remove('hidden');
+                formJoin.classList.add('hidden');
+            } else {
+                tabJoin.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-roseDeep shadow-sm transition-all";
+                tabCreate.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold text-textMuted transition-all";
+                formJoin.classList.remove('hidden');
+                formCreate.classList.add('hidden');
+            }
+        }
+
+        function handleAuth(e, type) {
+            e.preventDefault();
+            if (type === 'create') {
+                const email = document.getElementById('create-email').value.trim();
+                const code = document.getElementById('create-code').value.trim().toUpperCase();
+                const name = document.getElementById('create-name').value.trim();
+                const dob = document.getElementById('create-dob').value;
+                if (!email || !code || !name || !dob) return showToast('Vui lòng điền đủ thông tin!');
+
+                appState.roomCode = code;
+                appState.me.email = email;
+                appState.me.name = name;
+                appState.me.dob = dob;
+            } else {
+                const code = document.getElementById('join-code').value.trim().toUpperCase();
+                const name = document.getElementById('join-name').value.trim();
+                const dob = document.getElementById('join-dob').value;
+                if (!code || !name || !dob) return showToast('Vui lòng điền đủ thông tin!');
+
+                appState.roomCode = code;
+                appState.me.name = name;
+                appState.me.dob = dob;
+            }
+
+            appState.loggedIn = true;
+            saveSession();
+            enterApp();
+            showToast(type === 'create' ? `Đã tạo phòng ${appState.roomCode}!` : `Đã vào phòng ${appState.roomCode}!`);
+        }
+
+        function switchPage(pageId) {
+            const pages = ['home', 'chat', 'gallery', 'calendar', 'shop'];
+            pages.forEach(p => {
+                const sec = document.getElementById(`page-${p}`);
+                const nav = document.getElementById(`nav-${p}`);
+                if (sec) sec.classList.toggle('hidden', p !== pageId);
+                if (nav) {
+                    if (p === pageId) {
+                        nav.classList.add('text-roseAccent');
+                        nav.classList.remove('text-textMuted');
+                    } else {
+                        nav.classList.remove('text-roseAccent');
+                        nav.classList.add('text-textMuted');
+                    }
+                }
+            });
+            if (pageId === 'chat') renderChat();
+            if (pageId === 'gallery') renderGallery();
+            if (pageId === 'calendar') renderCalendar();
+            if (pageId === 'shop') renderShopOrders();
+        }
+
         // ================= ĐỒNG BỘ THỜI GIAN THỰC THEO MÃ PHÒNG =================
         let roomUnsub = null;
         window.startRoomSync = function(roomCode) {
-            if (!window.fbReady || !roomCode || !window.fbAuth.currentUser) return;
+            if (!window.fbReady || !roomCode || !window.fbAuth || !window.fbAuth.currentUser) return;
             const myUid = window.fbAuth.currentUser.uid;
             appState.userId = myUid;
 
-            // Lưu thông tin của mình lên Firestore
             syncMyDataToCloud();
 
-            // Lắng nghe dữ liệu phòng (cập nhật tức thì khi đối phương thay đổi)
             const membersCol = window.fbCollection(window.fbDb, 'rooms', roomCode, 'members');
             if (roomUnsub) roomUnsub();
             roomUnsub = window.fbOnSnapshot(membersCol, (snapshot) => {
                 snapshot.forEach(docSnap => {
                     const data = docSnap.data();
                     if (docSnap.id !== myUid) {
-                        // Cập nhật hồ sơ, thanh tình cảm & chấm xanh online của đối phương
                         appState.partner = {
                             name: data.name || 'Người ấy',
                             dob: data.dob || '',
@@ -544,7 +654,7 @@
         };
 
         function syncMyDataToCloud() {
-            if (!window.fbReady || !appState.roomCode || !window.fbAuth.currentUser) return;
+            if (!window.fbReady || !appState.roomCode || !window.fbAuth || !window.fbAuth.currentUser) return;
             const myUid = window.fbAuth.currentUser.uid;
             const ref = window.fbDoc(window.fbDb, 'rooms', appState.roomCode, 'members', myUid);
             window.fbSetDoc(ref, {
@@ -554,13 +664,13 @@
             }, { merge: true }).catch(err => console.log("Sync error:", err));
         }
 
-        // Báo offline khi người dùng tắt tab / thoát web
         window.addEventListener('beforeunload', () => {
-            if (window.fbReady && appState.roomCode && window.fbAuth.currentUser) {
+            if (window.fbReady && appState.roomCode && window.fbAuth && window.fbAuth.currentUser) {
                 const ref = window.fbDoc(window.fbDb, 'rooms', appState.roomCode, 'members', window.fbAuth.currentUser.uid);
                 window.fbSetDoc(ref, { online: false }, { merge: true });
             }
         });
+
         function enterApp() {
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-app').classList.remove('hidden');
@@ -590,7 +700,7 @@
         }
 
         function updateLoveMeter(who, val) {
-            if (who === 'partner') return; // Không cho phép tự kéo thanh tình cảm của đối phương
+            if (who === 'partner') return;
             appState[who].love = Number(val);
             document.getElementById(`meter-${who}-val`).textContent = val + '%';
             document.getElementById(`meter-${who}-status`).textContent = getLoveStatusText(val);
@@ -600,12 +710,12 @@
 
         // ================= HỒ SƠ & TRẠNG THÁI =================
         function updateUI() {
-            // Tên & Thanh tình cảm
             document.getElementById('meter-me-name').textContent = appState.me.name;
             document.getElementById('profile-me-name').textContent = appState.me.name;
             document.getElementById('profile-me-dob').textContent = appState.me.dob || 'Chưa cập nhật';
             document.getElementById('slider-me').value = appState.me.love;
-            updateLoveMeter('me', appState.me.love);
+            document.getElementById('meter-me-val').textContent = appState.me.love + '%';
+            document.getElementById('meter-me-status').textContent = getLoveStatusText(appState.me.love);
 
             document.getElementById('meter-partner-name').textContent = appState.partner.name;
             document.getElementById('profile-partner-name').textContent = appState.partner.name;
@@ -613,10 +723,12 @@
             document.getElementById('slider-partner').value = appState.partner.love;
             document.getElementById('meter-partner-val').textContent = appState.partner.love + '%';
             document.getElementById('meter-partner-status').textContent = getLoveStatusText(appState.partner.love);
-            // Ảnh đại diện & trạng thái
+
             document.getElementById('avatar-me').src = appState.me.avatar;
             document.getElementById('avatar-partner').src = appState.partner.avatar;
             document.getElementById('status-msg-me').value = appState.me.statusMsg || '';
+            document.getElementById('status-msg-partner').textContent = appState.partner.statusMsg ? `"${appState.partner.statusMsg}"` : '"Nhớ bạn quá đi mất..."';
+
             document.getElementById('info-me-zodiac').textContent = appState.me.zodiac || 'Trống';
             document.getElementById('info-me-like').textContent = appState.me.like || 'Trống';
             document.getElementById('info-me-dislike').textContent = appState.me.dislike || 'Trống';
@@ -627,7 +739,6 @@
             document.getElementById('info-partner-dislike').textContent = appState.partner.dislike;
             document.getElementById('info-partner-dream').textContent = appState.partner.dream;
 
-            // Chấm online đối phương
             const pDot = document.getElementById('online-dot-partner');
             if (appState.partner.online) {
                 pDot.className = "absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full";
@@ -635,7 +746,6 @@
                 pDot.className = "absolute bottom-0 right-0 w-3.5 h-3.5 bg-gray-400 border-2 border-white rounded-full";
             }
 
-            // Ví LC
             document.getElementById('header-lc').textContent = appState.me.lc;
             document.getElementById('wallet-balance').textContent = appState.me.lc;
             document.getElementById('wallet-spent').textContent = appState.me.spent;
@@ -648,6 +758,7 @@
             reader.onload = function(evt) {
                 appState[who].avatar = evt.target.result;
                 saveSession();
+                syncMyDataToCloud();
                 updateUI();
                 showToast('Đã cập nhật ảnh đại diện!');
             };
@@ -790,7 +901,6 @@
             appState.gallery.forEach(src => {
                 const img = document.createElement('img');
                 img.src = src;
-                // Không viền, tràn khít đẹp mắt
                 img.className = "w-full aspect-square object-cover block border-0 m-0 p-0";
                 grid.appendChild(img);
             });
@@ -957,6 +1067,14 @@
                 container.appendChild(span);
             }
         }
+
+        // ================= KHỞI CHẠY KHI TẢI TRANG =================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSession();
+            if (appState.loggedIn && appState.roomCode) {
+                enterApp();
+            }
+        });
     </script>
 </body>
 </html>
