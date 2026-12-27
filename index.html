@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -129,6 +128,10 @@
 
             <!-- Form Vào phòng -->
             <form id="form-join" onsubmit="handleAuth(event, 'join')" class="space-y-3 hidden">
+                <div>
+                    <label class="text-xs font-semibold text-textMuted ml-1">Email của bạn</label>
+                    <input type="email" id="join-email" required placeholder="yeu@example.com" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-cream border border-roseSoft focus:border-roseAccent outline-none text-sm">
+                </div>
                 <div>
                     <label class="text-xs font-semibold text-textMuted ml-1">Mã phòng (Do người ấy cung cấp)</label>
                     <input type="text" id="join-code" required placeholder="Nhập mã phòng..." class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-cream border border-roseSoft focus:border-roseAccent outline-none text-sm uppercase">
@@ -440,7 +443,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAon2WpLaleZknnItlP3PHwjIFZwMs-nMU",
@@ -461,6 +464,7 @@
             window.fbAuth = fbAuth;
             window.fbDoc = doc;
             window.fbSetDoc = setDoc;
+            window.fbGetDoc = getDoc;
             window.fbOnSnapshot = onSnapshot;
             window.fbCollection = collection;
             window.fbAddDoc = addDoc;
@@ -536,60 +540,60 @@
 
         function loadSession() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    appState = { ...appState, ...parsed };
-                    window.appState = appState;
-                }
-            } catch (e) {
-                console.warn('Lỗi đọc session:', e);
-            }
-        }
-
-        function switchAuthTab(tab) {
-            const tabCreate = document.getElementById('tab-create');
-            const tabJoin = document.getElementById('tab-join');
-            const formCreate = document.getElementById('form-create');
-            const formJoin = document.getElementById('form-join');
-
-            if (tab === 'create') {
-                tabCreate.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-roseDeep shadow-sm transition-all";
-                tabJoin.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold text-textMuted transition-all";
-                formCreate.classList.remove('hidden');
-                formJoin.classList.add('hidden');
-            } else {
-                tabJoin.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-roseDeep shadow-sm transition-all";
-                tabCreate.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold text-textMuted transition-all";
-                formJoin.classList.remove('hidden');
-                formCreate.classList.add('hidden');
-            }
-        }
-
-        function handleAuth(e, type) {
+        async function handleAuth(e, type) {
             e.preventDefault();
+            let email, code, name, dob;
+
             if (type === 'create') {
-                const email = document.getElementById('create-email').value.trim();
-                const code = document.getElementById('create-code').value.trim().toUpperCase();
-                const name = document.getElementById('create-name').value.trim();
-                const dob = document.getElementById('create-dob').value;
-                if (!email || !code || !name || !dob) return showToast('Vui lòng điền đủ thông tin!');
-
-                appState.roomCode = code;
-                appState.me.email = email;
-                appState.me.name = name;
-                appState.me.dob = dob;
+                email = document.getElementById('create-email').value.trim().toLowerCase();
+                code = document.getElementById('create-code').value.trim().toUpperCase();
+                name = document.getElementById('create-name').value.trim();
+                dob = document.getElementById('create-dob').value;
             } else {
-                const code = document.getElementById('join-code').value.trim().toUpperCase();
-                const name = document.getElementById('join-name').value.trim();
-                const dob = document.getElementById('join-dob').value;
-                if (!code || !name || !dob) return showToast('Vui lòng điền đủ thông tin!');
-
-                appState.roomCode = code;
-                appState.me.name = name;
-                appState.me.dob = dob;
+                email = document.getElementById('join-email').value.trim().toLowerCase();
+                code = document.getElementById('join-code').value.trim().toUpperCase();
+                name = document.getElementById('join-name').value.trim();
+                dob = document.getElementById('join-dob').value;
             }
 
+            if (!email || !code || !name || !dob) return showToast('Vui lòng điền đủ thông tin!');
+
+            // Kiểm tra khóa 1 Email = 1 Mã phòng duy nhất (Local + Firebase)
+            const localMapKey = 'lovespace_email_room_map';
+            let localMap = {};
+            try { localMap = JSON.parse(localStorage.getItem(localMapKey) || '{}'); } catch (_) {}
+
+            if (localMap[email] && localMap[email] !== code) {
+                return showToast(`Email này đã thuộc phòng ${localMap[email]}! Không thể tạo/vào phòng khác.`);
+            }
+
+            if (window.fbReady && window.fbGetDoc) {
+                try {
+                    const emailRef = window.fbDoc(window.fbDb, 'user_emails', email);
+                    const emailSnap = await window.fbGetDoc(emailRef);
+                    if (emailSnap.exists()) {
+                        const boundCode = emailSnap.data().roomCode;
+                        if (boundCode && boundCode !== code) {
+                            localMap[email] = boundCode;
+                            localStorage.setItem(localMapKey, JSON.stringify(localMap));
+                            return showToast(`Email này đã thuộc phòng ${boundCode}! Chỉ được vào đúng mã phòng của bạn.`);
+                        }
+                    } else {
+                        // Lưu cố định email với mã phòng này
+                        await window.fbSetDoc(emailRef, { roomCode: code, createdAt: Date.now() });
+                    }
+                } catch (err) {
+                    console.warn('Lỗi kiểm tra email trên Firebase:', err);
+                }
+            }
+
+            localMap[email] = code;
+            try { localStorage.setItem(localMapKey, JSON.stringify(localMap)); } catch (_) {}
+
+            appState.roomCode = code;
+            appState.me.email = email;
+            appState.me.name = name;
+            appState.me.dob = dob;
             appState.loggedIn = true;
             saveSession();
             enterApp();
