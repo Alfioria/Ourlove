@@ -540,6 +540,44 @@
 
         function loadSession() {
             try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const saved = JSON.parse(raw);
+                    if (saved && typeof saved === 'object') {
+                        appState = {
+                            ...appState,
+                            ...saved,
+                            me: { ...appState.me, ...(saved.me || {}) },
+                            partner: { ...appState.partner, ...(saved.partner || {}) }
+                        };
+                        window.appState = appState;
+                    }
+                }
+            } catch (e) {
+                console.warn('Không thể đọc localStorage:', e);
+            }
+        }
+
+        function switchAuthTab(tab) {
+            const formCreate = document.getElementById('form-create');
+            const formJoin = document.getElementById('form-join');
+            const tabCreate = document.getElementById('tab-create');
+            const tabJoin = document.getElementById('tab-join');
+            if (!formCreate || !formJoin || !tabCreate || !tabJoin) return;
+
+            if (tab === 'create') {
+                formCreate.classList.remove('hidden');
+                formJoin.classList.add('hidden');
+                tabCreate.className = 'flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-roseDeep shadow-sm transition-all';
+                tabJoin.className = 'flex-1 py-2.5 rounded-xl text-sm font-semibold text-textMuted transition-all';
+            } else {
+                formCreate.classList.add('hidden');
+                formJoin.classList.remove('hidden');
+                tabJoin.className = 'flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-roseDeep shadow-sm transition-all';
+                tabCreate.className = 'flex-1 py-2.5 rounded-xl text-sm font-semibold text-textMuted transition-all';
+            }
+        }
+
         async function handleAuth(e, type) {
             e.preventDefault();
             let email, code, name, dob;
@@ -624,6 +662,7 @@
 
         // ================= ĐỒNG BỘ THỜI GIAN THỰC THEO MÃ PHÒNG =================
         let roomUnsub = null;
+        let roomDataUnsub = null;
         window.startRoomSync = function(roomCode) {
             if (!window.fbReady || !roomCode || !window.fbAuth || !window.fbAuth.currentUser) return;
             const myUid = window.fbAuth.currentUser.uid;
@@ -655,7 +694,40 @@
             }, (error) => {
                 console.log("Firestore sync error:", error);
             });
+
+            // Đồng bộ dữ liệu chung của phòng (Tin nhắn, Kỷ niệm, Đơn hẹn hò)
+            const roomDocRef = window.fbDoc(window.fbDb, 'rooms', roomCode);
+            if (roomDataUnsub) roomDataUnsub();
+            roomDataUnsub = window.fbOnSnapshot(roomDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const shared = docSnap.data();
+                    if (Array.isArray(shared.messages)) {
+                        appState.messages = shared.messages;
+                        if (!document.getElementById('page-chat').classList.contains('hidden')) renderChat();
+                    }
+                    if (Array.isArray(shared.gallery)) {
+                        appState.gallery = shared.gallery;
+                        if (!document.getElementById('page-gallery').classList.contains('hidden')) renderGallery();
+                    }
+                    if (Array.isArray(shared.dateOrders)) {
+                        appState.dateOrders = shared.dateOrders;
+                        if (!document.getElementById('page-shop').classList.contains('hidden')) renderShopOrders();
+                    }
+                    saveSession();
+                }
+            });
         };
+
+        function syncSharedDataToCloud() {
+            if (!window.fbReady || !appState.roomCode) return;
+            const roomDocRef = window.fbDoc(window.fbDb, 'rooms', appState.roomCode);
+            window.fbSetDoc(roomDocRef, {
+                messages: appState.messages,
+                gallery: appState.gallery,
+                dateOrders: appState.dateOrders,
+                updatedAt: Date.now()
+            }, { merge: true }).catch(err => console.log("Shared sync error:", err));
+        }
 
         function syncMyDataToCloud() {
             if (!window.fbReady || !appState.roomCode || !window.fbAuth || !window.fbAuth.currentUser) return;
@@ -805,7 +877,7 @@
             const box = document.getElementById('chat-messages');
             box.innerHTML = '';
             appState.messages.forEach(m => {
-                const isMe = m.sender === 'me';
+                const isMe = (m.senderId && m.senderId === appState.userId) || (!m.senderId && m.sender === 'me');
                 const div = document.createElement('div');
                 div.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
                 let contentHtml = '';
@@ -828,9 +900,10 @@
             if (!txt) return;
             const now = new Date();
             const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
-            appState.messages.push({ sender: 'me', type: 'text', content: txt, time });
+            appState.messages.push({ sender: 'me', senderId: appState.userId, type: 'text', content: txt, time });
             input.value = '';
             saveSession();
+            syncSharedDataToCloud();
             renderChat();
             triggerNotification('Tin nhắn mới từ ' + appState.me.name, txt);
         }
@@ -842,8 +915,9 @@
             reader.onload = function(evt) {
                 const now = new Date();
                 const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
-                appState.messages.push({ sender: 'me', type: 'image', content: evt.target.result, time });
+                appState.messages.push({ sender: 'me', senderId: appState.userId, type: 'image', content: evt.target.result, time });
                 saveSession();
+                syncSharedDataToCloud();
                 renderChat();
             };
             reader.readAsDataURL(file);
@@ -863,8 +937,9 @@
                         reader.onload = evt => {
                             const now = new Date();
                             const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
-                            appState.messages.push({ sender: 'me', type: 'audio', content: evt.target.result, time });
+                            appState.messages.push({ sender: 'me', senderId: appState.userId, type: 'audio', content: evt.target.result, time });
                             saveSession();
+                            syncSharedDataToCloud();
                             renderChat();
                         };
                         reader.readAsDataURL(blob);
@@ -917,6 +992,7 @@
             reader.onload = function(evt) {
                 appState.gallery.unshift(evt.target.result);
                 saveSession();
+                syncSharedDataToCloud();
                 renderGallery();
                 showToast('Đã thêm ảnh kỷ niệm mới!');
             };
@@ -1012,6 +1088,7 @@
             appState.dateOrders.unshift({ id: Date.now(), day, desc, status: 'pending' });
             document.getElementById('date-plan-desc').value = '';
             saveSession();
+            syncSharedDataToCloud();
             updateUI();
             renderShopOrders();
             showToast('Đã gửi kế hoạch hẹn hò (500 LC)!');
@@ -1042,6 +1119,7 @@
             if (order) {
                 order.status = 'accepted';
                 saveSession();
+                syncSharedDataToCloud();
                 renderShopOrders();
                 showToast('Đã chốt lịch hẹn! Đối phương đã nhận được 500 LC.');
             }
