@@ -239,8 +239,8 @@
 
       <!-- Chuyển tab Tạo phòng / Vào phòng -->
       <div class="flex bg-pink-50 p-1 rounded-2xl">
-        <button id="tab-create-room" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-pink-600 shadow-sm transition">Tạo phòng mới</button>
-        <button id="tab-join-room" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-500 transition">Vào phòng đã có</button>
+        <button type="button" id="tab-create-room" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-pink-600 shadow-sm transition">Tạo phòng mới</button>
+        <button type="button" id="tab-join-room" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-500 transition">Vào phòng đã có</button>
       </div>
 
       <!-- Form Tạo phòng -->
@@ -356,7 +356,7 @@
       <!-- Hồ sơ công khai của cả hai ngay màn hình chính -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <!-- Card của tôi -->
-        <div class="card-ui p-4 space-y-3">
+        <div class="card-ui p-4 space-y-3 min-w-0 overflow-hidden">
           <div class="flex items-center gap-3">
             <div class="relative w-14 h-14 flex-shrink-0">
               <img id="home-my-avatar" src="https://placehold.co/100x100/fbcfe8/9d174d?text=ME" class="w-14 h-14 rounded-full object-cover border-2 border-pink-300" />
@@ -364,20 +364,20 @@
             </div>
             <div class="min-w-0 flex-1">
               <div class="font-bold text-sm truncate" id="home-my-name">Bạn</div>
-              <div class="text-[11px] opacity-70" id="home-my-zodiac">Cung hoàng đạo: --</div>
+              <div class="text-[11px] opacity-70 break-words [overflow-wrap:anywhere]" id="home-my-zodiac">Cung hoàng đạo: --</div>
               <button onclick="switchTab('profile')" class="text-[11px] accent-text font-semibold mt-0.5 hover:underline">Chỉnh sửa hồ sơ</button>
             </div>
           </div>
           <!-- Dòng trạng thái 24h -->
           <div class="bg-pink-50/80 rounded-xl p-2.5 text-xs text-pink-900">
             <div class="text-[10px] opacity-60 mb-1">Trạng thái hiện tại (24h):</div>
-            <p id="home-my-status" class="italic font-medium">Chưa có trạng thái...</p>
+            <p id="home-my-status" class="italic font-medium break-words [overflow-wrap:anywhere]">Chưa có trạng thái...</p>
           </div>
           <div class="flex gap-1.5">
             <input type="text" id="input-my-status" maxlength="50" placeholder="Ghi trạng thái (tối đa 50 chữ)..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-pink-200 text-xs outline-none text-gray-800" />
             <button id="btn-save-status" class="px-3 py-1.5 rounded-xl accent-bg text-white text-xs font-semibold">Đăng</button>
           </div>
-          <div class="text-[11px] space-y-1 opacity-85 pt-1">
+          <div class="text-[11px] space-y-1 opacity-85 pt-1 break-words [overflow-wrap:anywhere]">
             <div><b>Sở thích:</b> <span id="home-my-like">--</span></div>
             <div><b>Sở ghét:</b> <span id="home-my-dislike">--</span></div>
             <div><b>Ước mơ:</b> <span id="home-my-dream">--</span></div>
@@ -385,7 +385,7 @@
         </div>
 
         <!-- Card của đối phương -->
-        <div class="card-ui p-4 space-y-3" id="partner-profile-card">
+        <div class="card-ui p-4 space-y-3 min-w-0 overflow-hidden" id="partner-profile-card">
           <div class="flex items-center gap-3">
             <div class="relative w-14 h-14 flex-shrink-0">
               <img id="home-partner-avatar" src="https://placehold.co/100x100/e5e7eb/6b7280?text=?" class="w-14 h-14 rounded-full object-cover border-2 border-gray-200" />
@@ -393,15 +393,15 @@
             </div>
             <div class="min-w-0 flex-1">
               <div class="font-bold text-sm truncate" id="home-partner-name">Đang chờ người ấy...</div>
-              <div class="text-[11px] opacity-70" id="home-partner-zodiac">Gửi mã phòng để kết nối</div>
+              <div class="text-[11px] opacity-70 break-words [overflow-wrap:anywhere]" id="home-partner-zodiac">Gửi mã phòng để kết nối</div>
               <div class="text-[10px] text-gray-500 mt-0.5" id="home-partner-online-text">Ngoại tuyến</div>
             </div>
           </div>
           <div class="bg-pink-50/80 rounded-xl p-2.5 text-xs text-pink-900">
             <div class="text-[10px] opacity-60 mb-1">Trạng thái của người ấy (24h):</div>
-            <p id="home-partner-status" class="italic font-medium">Trống...</p>
+            <p id="home-partner-status" class="italic font-medium break-words [overflow-wrap:anywhere]">Trống...</p>
           </div>
-          <div class="text-[11px] space-y-1 opacity-85 pt-1">
+          <div class="text-[11px] space-y-1 opacity-85 pt-1 break-words [overflow-wrap:anywhere]">
             <div><b>Sở thích:</b> <span id="home-partner-like">--</span></div>
             <div><b>Sở ghét:</b> <span id="home-partner-dislike">--</span></div>
             <div><b>Ước mơ:</b> <span id="home-partner-dream">--</span></div>
@@ -513,11 +513,11 @@
         <div id="daily-quests-list" class="space-y-2"></div>
       </div>
 
-      <!-- Lịch sử giao dịch của bên mua -->
+      <!-- Lịch sử giao dịch (cả bên mua và bên nhận) -->
       <div class="card-ui p-4 space-y-2.5">
         <div class="flex justify-between items-center">
-          <h2 class="text-sm font-bold"><i class="fa-solid fa-clock-rotate-left accent-text mr-1"></i> Lịch sử giao dịch của bạn</h2>
-          <span class="text-[10px] opacity-60">Đơn đã gửi</span>
+          <h2 class="text-sm font-bold"><i class="fa-solid fa-clock-rotate-left accent-text mr-1"></i> Lịch sử giao dịch</h2>
+          <span class="text-[10px] opacity-60">Đã mua & Đã nhận</span>
         </div>
         <div id="order-history-list" class="space-y-2 text-xs">
           <div class="opacity-60 text-center py-3">Chưa có giao dịch nào</div>
@@ -636,7 +636,7 @@
   <!-- ===================== SCRIPT CHÍNH (FIREBASE + LOGIC + 3D) ===================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
       collection, addDoc, onSnapshot, getDocs
@@ -657,12 +657,45 @@
 
     let db = null, auth = null, user = null;
     let currentRoomCode = null;
-    let myRole = null; // 'u1' hoặc 'u2'
     let roomData = null;
     let myProfile = null;
     let partnerProfile = null;
     let lastMsgCount = 0;
     let unsubscribes = [];
+    let selectedShopItem = null;
+    let deadlineTimerInterval = null;
+    const SESSION_CACHE_KEY = 'ols_cached_session_v1';
+
+    function readCachedSession() {
+      try {
+        const fromLocal = localStorage.getItem(SESSION_CACHE_KEY);
+        if (fromLocal) {
+          const parsed = JSON.parse(fromLocal);
+          if (parsed?.roomCode) return parsed;
+        }
+        const raw = window.name && window.name.startsWith('OLS_SESSION:')
+          ? window.name.slice('OLS_SESSION:'.length)
+          : '';
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed?.roomCode ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeCachedSession(roomCode, uid) {
+      try {
+        if (!roomCode) {
+          localStorage.removeItem(SESSION_CACHE_KEY);
+          if (window.name && window.name.startsWith('OLS_SESSION:')) window.name = '';
+          return;
+        }
+        const payload = JSON.stringify({ roomCode, uid: uid || '' });
+        localStorage.setItem(SESSION_CACHE_KEY, payload);
+        window.name = 'OLS_SESSION:' + payload;
+      } catch (e) {}
+    }
 
     // Helper: Hiển thị Toast thay cho alert()
     window.showToast = (msg, duration = 3000) => {
@@ -705,23 +738,23 @@
       const fx = document.getElementById('season-effects');
       fx.innerHTML = '';
 
-      let symbol = '', color = '';
+      let symbol = '';
       if (m === 12) {
         body.classList.add('theme-christmas');
         badge.textContent = '🎄 Giáng sinh';
-        symbol = '❄️'; color = '#bae6fd';
+        symbol = '❄️';
       } else if (m === 1 || (m === 2 && d <= 10)) {
         body.classList.add('theme-tet');
         badge.textContent = '🧧 Tết Nguyên Đán';
-        symbol = '🌸'; color = '#f43f5e';
+        symbol = '🌸';
       } else if (m === 2 && d >= 11 && d <= 16) {
         body.classList.add('theme-valentine');
         badge.textContent = '💘 Valentine';
-        symbol = '💖'; color = '#fb7185';
+        symbol = '💖';
       } else if (m === 10 && d >= 25) {
         body.classList.add('theme-halloween');
         badge.textContent = '🎃 Halloween';
-        symbol = '🦇'; color = '#f97316';
+        symbol = '🦇';
       } else {
         badge.textContent = '💗 Ngọt ngào';
       }
@@ -800,7 +833,18 @@
       auth = getAuth(app);
       db = getFirestore(app);
 
+      // Giữ nguyên khung ứng dụng ngay khi F5 nếu đã từng ở trong phòng
+      const cached = readCachedSession();
+      if (cached?.roomCode) {
+        currentRoomCode = cached.roomCode;
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        document.getElementById('bottom-nav').classList.remove('hidden');
+        document.getElementById('display-room-code').textContent = currentRoomCode;
+      }
+
       try {
+        await setPersistence(auth, browserLocalPersistence).catch(() => {});
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
@@ -814,14 +858,22 @@
       }
     }
 
-    // Kiểm tra người dùng đã ở trong phòng nào chưa (lưu vĩnh viễn theo uid)
+    // Kiểm tra người dùng đã ở trong phòng nào chưa (lưu vĩnh viễn theo uid & localStorage)
     async function checkExistingSession() {
       if (!user) return;
       const sessionRef = doc(db, 'artifacts', appId, 'users', user.uid, 'session', 'current');
       const snap = await getDoc(sessionRef);
       if (snap.exists() && snap.data().roomCode) {
         currentRoomCode = snap.data().roomCode;
+        writeCachedSession(currentRoomCode, user.uid);
         enterApp();
+      } else {
+        const cached = readCachedSession();
+        if (cached?.roomCode) {
+          currentRoomCode = cached.roomCode;
+          await setDoc(sessionRef, { roomCode: currentRoomCode }, { merge: true }).catch(() => {});
+          enterApp();
+        }
       }
     }
 
@@ -850,7 +902,7 @@
     // Tạo phòng mới
     document.getElementById('form-create-room').onsubmit = async (e) => {
       e.preventDefault();
-      if (!user) return;
+      if (!user) return showToast("Đang kết nối máy chủ, vui lòng thử lại sau 1 giây...");
       const email = document.getElementById('create-email').value.trim();
       const name = document.getElementById('create-name').value.trim();
       const dob = document.getElementById('create-dob').value;
@@ -881,6 +933,7 @@
 
       await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'session', 'current'), { roomCode: code });
       currentRoomCode = code;
+      writeCachedSession(code, user.uid);
       showToast(`Tạo phòng thành công! Mã: ${code}`);
       enterApp();
     };
@@ -888,7 +941,7 @@
     // Vào phòng đã có (tối đa 2 người)
     document.getElementById('form-join-room').onsubmit = async (e) => {
       e.preventDefault();
-      if (!user) return;
+      if (!user) return showToast("Đang kết nối máy chủ, vui lòng thử lại sau 1 giây...");
       const code = document.getElementById('join-code').value.trim().toUpperCase();
       const email = document.getElementById('join-email').value.trim();
       const name = document.getElementById('join-name').value.trim();
@@ -921,16 +974,21 @@
 
       await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'session', 'current'), { roomCode: code });
       currentRoomCode = code;
+      writeCachedSession(code, user.uid);
       showToast(`Đã kết nối vào phòng ${code}!`);
       enterApp();
     };
 
     // Vào giao diện chính & bắt đầu đồng bộ thời gian thực
+    let appEnteredOnce = false;
     function enterApp() {
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
       document.getElementById('bottom-nav').classList.remove('hidden');
       document.getElementById('display-room-code').textContent = currentRoomCode;
+
+      if (appEnteredOnce) return;
+      appEnteredOnce = true;
 
       // Sao chép mã phòng
       document.getElementById('btn-copy-room').onclick = () => {
@@ -1020,7 +1078,7 @@
             showToast(`Người ấy đã CHẤP NHẬN đơn "${o.itemName}"!`);
             updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_orders`, o.id), { notified: true });
           } else if (o.status === 'rejected' && o.senderId === user.uid && !o.notified) {
-            showToast(`Người ấy đã từ chối đơn "${o.itemName}".`);
+            showToast(`Người ấy đã từ chối đơn "${o.itemName}". Đã hoàn +${o.price} LC!`);
             updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_orders`, o.id), { notified: true });
           }
 
@@ -1032,7 +1090,7 @@
           }
         });
 
-        renderOrderHistory(allOrders.filter(o => o.senderId === user.uid));
+        renderOrderHistory(allOrders.filter(o => o.senderId === user.uid || o.receiverId === user.uid));
         updateDeadlineFloatBox(activeAcceptedTask);
       }, console.error);
 
@@ -1065,6 +1123,7 @@
     }
 
     // Hiển thị hồ sơ & thanh tình cảm ở màn hình chính
+    let profileFormInitialized = false;
     function renderHomeProfiles() {
       if (myProfile) {
         document.getElementById('header-lc-balance').textContent = myProfile.lc || 0;
@@ -1088,14 +1147,17 @@
         document.getElementById('my-love-percent').textContent = pct + '%';
         document.getElementById('my-love-msg').textContent = getLoveMessage(pct);
 
-        // Điền sẵn form chỉnh sửa hồ sơ
-        document.getElementById('edit-avatar-preview').src = myProfile.avatar;
-        document.getElementById('edit-name').value = myProfile.name || '';
-        document.getElementById('edit-dob').value = myProfile.dob || '';
-        document.getElementById('edit-zodiac').value = myProfile.zodiac || '';
-        document.getElementById('edit-like').value = myProfile.like || '';
-        document.getElementById('edit-dislike').value = myProfile.dislike || '';
-        document.getElementById('edit-dream').value = myProfile.dream || '';
+        // Chỉ điền sẵn form chỉnh sửa hồ sơ 1 lần đầu (không ghi đè khi đang gõ)
+        if (!profileFormInitialized) {
+          document.getElementById('edit-avatar-preview').src = myProfile.avatar;
+          document.getElementById('edit-name').value = myProfile.name || '';
+          document.getElementById('edit-dob').value = myProfile.dob || '';
+          document.getElementById('edit-zodiac').value = myProfile.zodiac || '';
+          document.getElementById('edit-like').value = myProfile.like || '';
+          document.getElementById('edit-dislike').value = myProfile.dislike || '';
+          document.getElementById('edit-dream').value = myProfile.dream || '';
+          profileFormInitialized = true;
+        }
       }
 
       if (partnerProfile) {
@@ -1330,34 +1392,39 @@
     // Cửa hàng LC & 5 Nhiệm vụ
     const shopItems = [
       { id: 'date', name: 'Hẹn hò', price: 100, icon: 'fa-heart', color: 'text-pink-500 bg-pink-50' },
-      { id: 'assist', name: 'Trợ lý riêng', price: 250, icon: 'fa-user-tie', color: 'text-blue-500 bg-blue-50' },
+      { id: 'assistant', name: 'Trợ lý riêng', price: 250, icon: 'fa-bell-concierge', color: 'text-blue-500 bg-blue-50' },
       { id: 'wish', name: 'Điều ước', price: 500, icon: 'fa-wand-magic-sparkles', color: 'text-purple-500 bg-purple-50' },
-      { id: 'vip', name: 'Đặc quyền', price: 1000, icon: 'fa-crown', color: 'text-amber-500 bg-amber-50' }
+      { id: 'privilege', name: 'Đặc quyền', price: 1000, icon: 'fa-crown', color: 'text-amber-500 bg-amber-50' }
     ];
-    let selectedShopItem = null;
-    let deadlineTimerInterval = null;
 
-    // Render lịch sử giao dịch của bên mua
-    function renderOrderHistory(myOrders) {
+    // Render lịch sử giao dịch của cả bên mua và bên nhận
+    function renderOrderHistory(orders) {
       const box = document.getElementById('order-history-list');
       if (!box) return;
-      if (!myOrders.length) {
+      if (!orders.length) {
         box.innerHTML = '<div class="opacity-60 text-center py-3">Chưa có giao dịch nào</div>';
         return;
       }
-      myOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      box.innerHTML = myOrders.map(o => {
+      orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      box.innerHTML = orders.map(o => {
+        const isBuyer = o.senderId === user.uid;
         const statusBadge =
           o.status === 'accepted'
             ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Đã chấp nhận</span>'
             : o.status === 'rejected'
-            ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 font-bold text-[10px]">Đã từ chối</span>'
+            ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 font-bold text-[10px]">${isBuyer ? 'Đã từ chối • Hoàn LC' : 'Đã từ chối'}</span>`
             : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px]">Chờ duyệt</span>';
+        const amountText = isBuyer
+          ? `<span class="text-rose-500">(-${o.price} LC)</span>`
+          : `<span class="text-emerald-600">(+${o.price} LC)</span>`;
+        const roleTag = isBuyer
+          ? '<span class="text-[10px] font-semibold text-pink-500">Bạn mua</span>'
+          : `<span class="text-[10px] font-semibold text-blue-500">Từ ${o.senderName || 'người ấy'}</span>`;
         return `
           <div class="p-2.5 rounded-xl bg-pink-50/70 flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <div class="font-bold text-gray-800">${o.itemName} <span class="text-amber-600">(-${o.price} LC)</span></div>
-              <div class="text-[11px] opacity-75">Ngày hẹn: ${o.date || '--'} • ${o.reason || ''}</div>
+              <div class="font-bold text-gray-800">${o.itemName} ${amountText}</div>
+              <div class="text-[11px] opacity-75">${roleTag} • Ngày hẹn: ${o.date || '--'} • ${o.reason || ''}</div>
             </div>
             <div class="flex-shrink-0">${statusBadge}</div>
           </div>
@@ -1418,6 +1485,7 @@
 
     document.getElementById('btn-submit-order').onclick = async () => {
       if (!partnerProfile) return showToast("Người ấy chưa vào phòng!");
+      if (!selectedShopItem) return;
       if ((myProfile.lc || 0) < selectedShopItem.price) return showToast("Bạn không đủ LC!");
       const date = document.getElementById('order-date-input').value;
       const reason = document.getElementById('order-reason-input').value.trim();
@@ -1458,8 +1526,18 @@
       };
       document.getElementById('btn-reject-order').onclick = async () => {
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_orders`, order.id), { status: 'rejected' });
+        // Hoàn lại LC cho bên mua khi từ chối
+        const buyerRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_members`, order.senderId);
+        const buyerSnap = await getDoc(buyerRef);
+        if (buyerSnap.exists()) {
+          const bData = buyerSnap.data();
+          await updateDoc(buyerRef, {
+            lc: (bData.lc || 0) + order.price,
+            spentLc: Math.max(0, (bData.spentLc || 0) - order.price)
+          });
+        }
         modal.classList.add('hidden');
-        showToast("Đã từ chối đơn hàng.");
+        showToast(`Đã từ chối đơn và hoàn +${order.price} LC cho người ấy.`);
       };
     }
 
@@ -1595,12 +1673,10 @@
       // Sàn gỗ + thảm tròn ấm cúng
       const floor = createPart(new THREE.BoxGeometry(6.4, 0.25, 6.4), 0xe6c3a5, 0, -0.125, 0, 0, 0, 0, { roughness: 0.55 });
       scene3D.add(floor);
-      // Các đường kẻ ván gỗ
       for (let i = -2.4; i <= 2.4; i += 0.8) {
         const plank = createPart(new THREE.BoxGeometry(6.3, 0.01, 0.03), 0xc89f7c, 0, 0.005, i);
         scene3D.add(plank);
       }
-      // Thảm tròn giữa phòng
       const rug = createPart(new THREE.CylinderGeometry(1.75, 1.75, 0.04, 32), 0xfce7f3, 0, 0.02, -0.2, 0, 0, 0, { roughness: 0.95 });
       scene3D.add(rug);
 
@@ -1611,7 +1687,6 @@
       wallMeshes = [w1, w2];
       scene3D.add(w1, w2);
 
-      // Len chân tường gỗ trắng
       scene3D.add(createPart(new THREE.BoxGeometry(6.4, 0.22, 0.08), 0xffffff, 0, 0.11, -2.97));
       scene3D.add(createPart(new THREE.BoxGeometry(0.08, 0.22, 6.4), 0xffffff, -2.97, 0.11, 0));
 
@@ -1658,23 +1733,21 @@
 
       const own = roomData.furniture || [];
 
-      // 1. Sofa chi tiết (có đệm, tựa lưng, tay vịn, gối ôm, chân gỗ)
       if (own.includes('sofa') && !itemMeshes.sofa) {
         const g = new THREE.Group();
         g.position.set(0, 0, -2.05);
-        g.add(createPart(new THREE.BoxGeometry(2.3, 0.32, 0.9), 0xf472b6, 0, 0.32, 0)); // Đệm ngồi
-        g.add(createPart(new THREE.BoxGeometry(2.3, 0.65, 0.24), 0xec4899, 0, 0.62, -0.35)); // Tựa lưng
-        g.add(createPart(new THREE.BoxGeometry(0.22, 0.5, 0.9), 0xec4899, -1.08, 0.45, 0)); // Tay trái
-        g.add(createPart(new THREE.BoxGeometry(0.22, 0.5, 0.9), 0xec4899, 1.08, 0.45, 0)); // Tay phải
-        g.add(createPart(new THREE.BoxGeometry(0.42, 0.38, 0.14), 0xfde047, -0.65, 0.62, -0.18, -0.2, 0.2, 0.1)); // Gối vàng
-        g.add(createPart(new THREE.BoxGeometry(0.42, 0.38, 0.14), 0xffffff, 0.65, 0.62, -0.18, -0.2, -0.2, -0.1)); // Gối trắng
+        g.add(createPart(new THREE.BoxGeometry(2.3, 0.32, 0.9), 0xf472b6, 0, 0.32, 0));
+        g.add(createPart(new THREE.BoxGeometry(2.3, 0.65, 0.24), 0xec4899, 0, 0.62, -0.35));
+        g.add(createPart(new THREE.BoxGeometry(0.22, 0.5, 0.9), 0xec4899, -1.08, 0.45, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.22, 0.5, 0.9), 0xec4899, 1.08, 0.45, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.42, 0.38, 0.14), 0xfde047, -0.65, 0.62, -0.18, -0.2, 0.2, 0.1));
+        g.add(createPart(new THREE.BoxGeometry(0.42, 0.38, 0.14), 0xffffff, 0.65, 0.62, -0.18, -0.2, -0.2, -0.1));
         [[-0.95, -0.3], [0.95, -0.3], [-0.95, 0.3], [0.95, 0.3]].forEach(([x, z]) => {
           g.add(createPart(new THREE.CylinderGeometry(0.05, 0.04, 0.2, 8), 0x78350f, x, 0.1, z));
         });
         scene3D.add(g); itemMeshes.sofa = g;
       }
 
-      // 2. Bàn trà + tách trà + lọ hoa mini
       if (own.includes('table') && !itemMeshes.table) {
         const g = new THREE.Group();
         g.position.set(0, 0, -0.45);
@@ -1682,56 +1755,50 @@
         [[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]].forEach(([x, z]) => {
           g.add(createPart(new THREE.CylinderGeometry(0.045, 0.035, 0.42, 8), 0x92400e, x, 0.21, z));
         });
-        // Tách trà
         g.add(createPart(new THREE.CylinderGeometry(0.07, 0.055, 0.12, 12), 0xffffff, -0.35, 0.52, 0.05));
-        // Lọ hoa
         g.add(createPart(new THREE.CylinderGeometry(0.08, 0.06, 0.2, 12), 0xfbcfe8, 0.3, 0.56, -0.05));
         g.add(createPart(new THREE.SphereGeometry(0.11, 10, 10), 0xf43f5e, 0.3, 0.72, -0.05));
         scene3D.add(g); itemMeshes.table = g;
       }
 
-      // 3. Kệ gỗ + TV màn hình phẳng + loa
       if (own.includes('tv') && !itemMeshes.tv) {
         const g = new THREE.Group();
         g.position.set(0, 0, 2.3);
-        g.add(createPart(new THREE.BoxGeometry(2.0, 0.42, 0.5), 0xb45309, 0, 0.21, 0)); // Kệ TV
-        g.add(createPart(new THREE.BoxGeometry(0.45, 0.06, 0.25), 0x374151, 0, 0.45, 0)); // Chân TV
-        g.add(createPart(new THREE.BoxGeometry(0.12, 0.22, 0.1), 0x374151, 0, 0.58, 0)); // Cổ TV
-        g.add(createPart(new THREE.BoxGeometry(1.6, 0.95, 0.08), 0x111827, 0, 1.08, 0)); // Viền TV
-        g.add(createPart(new THREE.BoxGeometry(1.48, 0.83, 0.09), 0x1e293b, 0, 1.08, -0.01, 0, 0, 0, { roughness: 0.2 })); // Màn hình
-        g.add(createPart(new THREE.BoxGeometry(0.22, 0.35, 0.2), 0x1f2937, -0.95, 0.6, 0)); // Loa trái
-        g.add(createPart(new THREE.BoxGeometry(0.22, 0.35, 0.2), 0x1f2937, 0.95, 0.6, 0)); // Loa phải
+        g.add(createPart(new THREE.BoxGeometry(2.0, 0.42, 0.5), 0xb45309, 0, 0.21, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.45, 0.06, 0.25), 0x374151, 0, 0.45, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.12, 0.22, 0.1), 0x374151, 0, 0.58, 0));
+        g.add(createPart(new THREE.BoxGeometry(1.6, 0.95, 0.08), 0x111827, 0, 1.08, 0));
+        g.add(createPart(new THREE.BoxGeometry(1.48, 0.83, 0.09), 0x1e293b, 0, 1.08, -0.01, 0, 0, 0, { roughness: 0.2 }));
+        g.add(createPart(new THREE.BoxGeometry(0.22, 0.35, 0.2), 0x1f2937, -0.95, 0.6, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.22, 0.35, 0.2), 0x1f2937, 0.95, 0.6, 0));
         scene3D.add(g); itemMeshes.tv = g;
       }
 
-      // 4. Chậu cây xanh nhiều tầng lá
       if (own.includes('plant') && !itemMeshes.plant) {
         const g = new THREE.Group();
         g.position.set(-2.3, 0, -2.2);
-        g.add(createPart(new THREE.CylinderGeometry(0.32, 0.24, 0.45, 14), 0xf97316, 0, 0.225, 0)); // Chậu gốm
-        g.add(createPart(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 14), 0x451a03, 0, 0.44, 0)); // Đất
-        g.add(createPart(new THREE.CylinderGeometry(0.05, 0.07, 0.7, 8), 0x78350f, 0, 0.75, 0)); // Thân
-        g.add(createPart(new THREE.DodecahedronGeometry(0.36, 0), 0x10b981, 0, 1.15, 0)); // Tán giữa
-        g.add(createPart(new THREE.DodecahedronGeometry(0.24, 0), 0x059669, 0.22, 1.02, 0.15)); // Tán phụ
-        g.add(createPart(new THREE.DodecahedronGeometry(0.22, 0), 0x34d399, -0.2, 1.28, -0.1)); // Tán phụ
+        g.add(createPart(new THREE.CylinderGeometry(0.32, 0.24, 0.45, 14), 0xf97316, 0, 0.225, 0));
+        g.add(createPart(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 14), 0x451a03, 0, 0.44, 0));
+        g.add(createPart(new THREE.CylinderGeometry(0.05, 0.07, 0.7, 8), 0x78350f, 0, 0.75, 0));
+        g.add(createPart(new THREE.DodecahedronGeometry(0.36, 0), 0x10b981, 0, 1.15, 0));
+        g.add(createPart(new THREE.DodecahedronGeometry(0.24, 0), 0x059669, 0.22, 1.02, 0.15));
+        g.add(createPart(new THREE.DodecahedronGeometry(0.22, 0), 0x34d399, -0.2, 1.28, -0.1));
         scene3D.add(g); itemMeshes.plant = g;
       }
 
-      // 5. Đàn Piano mini có dãy phím trắng đen + ghế
       if (own.includes('piano') && !itemMeshes.piano) {
         const g = new THREE.Group();
         g.position.set(-2.3, 0, 1.4);
         g.rotation.y = Math.PI / 2;
-        g.add(createPart(new THREE.BoxGeometry(1.3, 0.95, 0.5), 0x111827, 0, 0.475, -0.1)); // Thân đàn
-        g.add(createPart(new THREE.BoxGeometry(1.22, 0.1, 0.28), 0xffffff, 0, 0.56, 0.22)); // Phím trắng
+        g.add(createPart(new THREE.BoxGeometry(1.3, 0.95, 0.5), 0x111827, 0, 0.475, -0.1));
+        g.add(createPart(new THREE.BoxGeometry(1.22, 0.1, 0.28), 0xffffff, 0, 0.56, 0.22));
         for (let i = -0.48; i <= 0.48; i += 0.16) {
-          g.add(createPart(new THREE.BoxGeometry(0.06, 0.12, 0.16), 0x000000, i, 0.6, 0.18)); // Phím đen
+          g.add(createPart(new THREE.BoxGeometry(0.06, 0.12, 0.16), 0x000000, i, 0.6, 0.18));
         }
-        g.add(createPart(new THREE.BoxGeometry(0.55, 0.36, 0.32), 0x78350f, 0, 0.18, 0.65)); // Ghế piano
+        g.add(createPart(new THREE.BoxGeometry(0.55, 0.36, 0.32), 0x78350f, 0, 0.18, 0.65));
         scene3D.add(g); itemMeshes.piano = g;
       }
 
-      // 6. Nệm ngủ Pet êm ái
       if (own.includes('petbed') && !itemMeshes.petbed) {
         const g = new THREE.Group();
         g.position.set(1.9, 0, 1.5);
@@ -1740,7 +1807,6 @@
         scene3D.add(g); itemMeshes.petbed = g;
       }
 
-      // 7. Cây Thông Noel có ngôi sao vàng & quả châu
       if (own.includes('xmas') && !itemMeshes.xmas) {
         const g = new THREE.Group();
         g.position.set(2.2, 0, -2.1);
@@ -1755,12 +1821,11 @@
         scene3D.add(g); itemMeshes.xmas = g;
       }
 
-      // 8. Cây Mai Tết chậu đỏ + hoa mai vàng rực
       if (own.includes('mai') && !itemMeshes.mai) {
         const g = new THREE.Group();
         g.position.set(2.2, 0, -0.8);
-        g.add(createPart(new THREE.CylinderGeometry(0.32, 0.22, 0.4, 12), 0xdc2626, 0, 0.2, 0)); // Chậu đỏ
-        g.add(createPart(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 8), 0x573318, 0, 0.85, 0)); // Thân
+        g.add(createPart(new THREE.CylinderGeometry(0.32, 0.22, 0.4, 12), 0xdc2626, 0, 0.2, 0));
+        g.add(createPart(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 8), 0x573318, 0, 0.85, 0));
         g.add(createPart(new THREE.CylinderGeometry(0.03, 0.04, 0.6, 8), 0x573318, 0.22, 1.15, 0, 0, 0, -0.7));
         g.add(createPart(new THREE.CylinderGeometry(0.03, 0.04, 0.55, 8), 0x573318, -0.2, 1.05, 0.1, 0.2, 0, 0.7));
         [[0, 1.45, 0], [0.38, 1.32, 0.05], [-0.32, 1.22, 0.12], [0.15, 1.28, -0.2], [-0.15, 1.38, -0.15], [0.25, 1.05, 0.2], [-0.2, 0.95, -0.15]].forEach(([x, y, z]) => {
@@ -1769,25 +1834,20 @@
         scene3D.add(g); itemMeshes.mai = g;
       }
 
-      // 9. Pet 3D dễ thương (thân, đầu, tai, mắt, mũi, 4 chân, đuôi vẫy)
       if (roomData.pet?.alive && !petMesh3D) {
         const isDog = roomData.pet.type === 'dog';
         const mainColor = isDog ? 0xd97706 : 0x9ca3af;
         const g = new THREE.Group();
-        g.add(createPart(new THREE.BoxGeometry(0.42, 0.34, 0.62), mainColor, 0, 0.3, 0)); // Thân
-        g.add(createPart(new THREE.BoxGeometry(0.36, 0.32, 0.32), mainColor, 0, 0.52, 0.36)); // Đầu
-        // Tai
+        g.add(createPart(new THREE.BoxGeometry(0.42, 0.34, 0.62), mainColor, 0, 0.3, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.36, 0.32, 0.32), mainColor, 0, 0.52, 0.36));
         g.add(createPart(new THREE.ConeGeometry(0.08, 0.18, 6), mainColor, -0.12, 0.72, 0.36, 0, 0, 0.2));
         g.add(createPart(new THREE.ConeGeometry(0.08, 0.18, 6), mainColor, 0.12, 0.72, 0.36, 0, 0, -0.2));
-        // Mắt & Mũi
         g.add(createPart(new THREE.SphereGeometry(0.035, 8, 8), 0x111827, -0.09, 0.55, 0.52));
         g.add(createPart(new THREE.SphereGeometry(0.035, 8, 8), 0x111827, 0.09, 0.55, 0.52));
         g.add(createPart(new THREE.SphereGeometry(0.04, 8, 8), 0x000000, 0, 0.48, 0.54));
-        // 4 chân
         [[-0.14, -0.18], [0.14, -0.18], [-0.14, 0.18], [0.14, 0.18]].forEach(([x, z]) => {
           g.add(createPart(new THREE.CylinderGeometry(0.06, 0.055, 0.2, 8), mainColor, x, 0.1, z));
         });
-        // Đuôi
         petTail = createPart(new THREE.CylinderGeometry(0.04, 0.03, 0.28, 8), mainColor, 0, 0.42, -0.38, -0.8, 0, 0);
         g.add(petTail);
 
@@ -1846,6 +1906,7 @@
       if (!user || !currentRoomCode) return;
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_members`, user.uid));
       await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'session', 'current'));
+      writeCachedSession(null);
 
       const galSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_gallery`));
       galSnap.forEach(d => deleteDoc(d.ref));
@@ -1862,4 +1923,6 @@
   </script>
 </body>
 </html>
+
+
 
