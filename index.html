@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -257,6 +256,13 @@
           <label class="block text-xs font-semibold mb-1">Ngày tháng năm sinh</label>
           <input type="date" id="create-dob" required class="w-full px-4 py-2.5 rounded-xl border border-pink-200 focus:border-pink-400 outline-none text-sm bg-white/80 text-gray-800" />
         </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Giới tính</label>
+          <select id="create-gender" required class="w-full px-4 py-2.5 rounded-xl border border-pink-200 focus:border-pink-400 outline-none text-sm bg-white/80 text-gray-800">
+            <option value="male">Nam</option>
+            <option value="female">Nữ</option>
+          </select>
+        </div>
         <button type="submit" class="w-full py-3.5 rounded-xl accent-bg text-white font-bold text-sm shadow-lg shadow-pink-200 hover:opacity-95 transition">
           Tạo phòng & Bắt đầu <i class="fa-solid fa-arrow-right ml-1"></i>
         </button>
@@ -279,6 +285,13 @@
         <div>
           <label class="block text-xs font-semibold mb-1">Ngày tháng năm sinh</label>
           <input type="date" id="join-dob" required class="w-full px-4 py-2.5 rounded-xl border border-pink-200 focus:border-pink-400 outline-none text-sm bg-white/80 text-gray-800" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Giới tính</label>
+          <select id="join-gender" required class="w-full px-4 py-2.5 rounded-xl border border-pink-200 focus:border-pink-400 outline-none text-sm bg-white/80 text-gray-800">
+            <option value="female">Nữ</option>
+            <option value="male">Nam</option>
+          </select>
         </div>
         <button type="submit" class="w-full py-3.5 rounded-xl accent-bg text-white font-bold text-sm shadow-lg shadow-pink-200 hover:opacity-95 transition">
           Vào phòng ngay <i class="fa-solid fa-heart ml-1"></i>
@@ -422,34 +435,39 @@
         </div>
         <button onclick="switchTab('calendar')" class="px-3 py-1.5 rounded-xl bg-pink-50 text-pink-600 text-xs font-semibold">Xem lịch</button>
       </div>
+
+      <!-- Banner nhắc nhẹ ngày đèn đỏ (hiển thị cho Nam khi có dữ liệu) -->
+      <div id="male-period-banner" class="hidden card-ui p-4 border-2 border-rose-200 bg-rose-50/90 space-y-1.5">
+        <div class="flex items-center gap-2 text-rose-600 font-bold text-sm">
+          <i class="fa-solid fa-droplet"></i>
+          <span id="male-banner-title">Chăm sóc bạn gái</span>
+        </div>
+        <p id="male-banner-desc" class="text-xs text-rose-800 leading-relaxed"></p>
+      </div>
     </section>
 
-    <!-- TAB 2: HỘP TIN NHẮN -->
+    <!-- TAB 2: HỘP TIN NHẮN (Messenger Style) -->
     <section id="tab-chat" class="app-tab hidden">
       <div class="card-ui flex flex-col h-[70vh] overflow-hidden">
-        <div class="px-4 py-3 border-b border-pink-100 flex items-center justify-between bg-pink-50/40">
-          <div class="flex items-center gap-2.5">
-            <div class="w-2.5 h-2.5 rounded-full bg-gray-400" id="chat-partner-dot"></div>
-            <span class="font-bold text-sm" id="chat-header-name">Trò chuyện riêng</span>
+        <div class="px-4 py-3 border-b border-pink-100 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="chat-partner-dot" class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+            <h2 id="chat-header-name" class="text-sm font-bold">Người ấy</h2>
           </div>
-          <span class="text-[10px] opacity-60">Hỗ trợ ảnh tràn viền & ghi âm</span>
+          <span class="text-[10px] opacity-60">Tin nhắn riêng tư</span>
         </div>
-
-        <!-- Khung tin nhắn -->
-        <div id="chat-messages" class="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar"></div>
-
-        <!-- Thanh nhập tin nhắn -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2 no-scrollbar bg-pink-50/30"></div>
         <div class="p-2.5 border-t border-pink-100 flex items-center gap-2 bg-white">
-          <label class="w-10 h-10 rounded-full bg-pink-50 text-pink-500 flex items-center justify-center cursor-pointer flex-shrink-0">
-            <i class="fa-regular fa-image text-lg"></i>
+          <label class="w-9 h-9 rounded-xl bg-pink-50 text-pink-500 flex items-center justify-center cursor-pointer flex-shrink-0" title="Gửi ảnh">
+            <i class="fa-regular fa-image"></i>
             <input type="file" id="chat-img-input" accept="image/*" class="hidden" />
           </label>
-          <button id="btn-voice-record" class="w-10 h-10 rounded-full bg-pink-50 text-pink-500 flex items-center justify-center flex-shrink-0" title="Ghi âm">
+          <button type="button" id="btn-voice-record" class="w-9 h-9 rounded-xl bg-pink-50 text-pink-500 flex items-center justify-center flex-shrink-0" title="Ghi âm">
             <i class="fa-solid fa-microphone"></i>
           </button>
-          <input type="text" id="chat-text-input" placeholder="Nhắn gì đó yêu thương..." class="flex-1 min-w-0 px-4 py-2.5 rounded-full bg-pink-50/70 text-sm outline-none text-gray-800" />
-          <button id="btn-send-chat" class="w-10 h-10 rounded-full accent-bg text-white flex items-center justify-center flex-shrink-0 shadow-md">
-            <i class="fa-solid fa-paper-plane text-sm"></i>
+          <input type="text" id="chat-text-input" placeholder="Nhắn tin cho người ấy..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-pink-200 text-xs outline-none text-gray-800" />
+          <button type="button" id="btn-send-chat" class="px-3.5 py-2 rounded-xl accent-bg text-white text-xs font-bold flex-shrink-0">
+            <i class="fa-solid fa-paper-plane"></i>
           </button>
         </div>
       </div>
@@ -540,6 +558,41 @@
             <input type="date" id="anniv-date" class="px-2 py-2 rounded-xl border border-pink-200 text-xs text-gray-800" />
             <button id="btn-add-anniv" class="px-3 py-2 rounded-xl accent-bg text-white text-xs font-bold">Thêm</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Mục Theo dõi ngày đèn đỏ (phân quyền theo giới tính) -->
+      <div id="period-tracker-card" class="card-ui p-4 space-y-3 hidden">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-rose-600"><i class="fa-solid fa-droplet mr-1"></i> Theo dõi ngày đèn đỏ</h2>
+          <span id="period-role-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 font-semibold"></span>
+        </div>
+
+        <!-- Giao diện nhập liệu dành cho Nữ -->
+        <div id="period-female-panel" class="hidden space-y-3">
+          <div class="flex gap-2">
+            <button type="button" id="btn-period-start" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-bold shadow-sm">Bắt đầu hôm nay</button>
+            <button type="button" id="btn-period-end" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-bold shadow-sm">Đã kết thúc</button>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-semibold opacity-80">Triệu chứng / Tâm trạng hôm nay:</div>
+            <div id="symptom-chips" class="flex flex-wrap gap-1.5">
+              <button type="button" data-sym="Đau bụng" class="sym-chip px-2.5 py-1 rounded-full text-[11px] border border-pink-200 bg-white text-gray-700">Đau bụng</button>
+              <button type="button" data-sym="Mệt mỏi" class="sym-chip px-2.5 py-1 rounded-full text-[11px] border border-pink-200 bg-white text-gray-700">Mệt mỏi</button>
+              <button type="button" data-sym="Khó chịu" class="sym-chip px-2.5 py-1 rounded-full text-[11px] border border-pink-200 bg-white text-gray-700">Khó chịu</button>
+              <button type="button" data-sym="Thèm đồ ngọt" class="sym-chip px-2.5 py-1 rounded-full text-[11px] border border-pink-200 bg-white text-gray-700">Thèm đồ ngọt</button>
+              <button type="button" data-sym="Bình thường" class="sym-chip px-2.5 py-1 rounded-full text-[11px] border border-pink-200 bg-white text-gray-700">Bình thường</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phần dự đoán linh hoạt & Lịch sử các chu kỳ (Nam xem chi tiết, Nữ cũng xem lại được) -->
+        <div id="period-prediction-box" class="bg-rose-50/70 rounded-xl p-2.5 text-xs text-rose-900">
+          Chưa có dữ liệu chu kỳ.
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-semibold opacity-75">Lịch sử các chu kỳ</div>
+          <div id="period-history-list" class="space-y-1.5 max-h-40 overflow-y-auto no-scrollbar text-xs"></div>
         </div>
       </div>
 
@@ -906,6 +959,7 @@
       const email = document.getElementById('create-email').value.trim();
       const name = document.getElementById('create-name').value.trim();
       const dob = document.getElementById('create-dob').value;
+      const gender = document.getElementById('create-gender').value;
       const code = genRoomCode();
 
       const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'loveRooms', code);
@@ -920,7 +974,7 @@
 
       const memRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${code}_members`, user.uid);
       await setDoc(memRef, {
-        uid: user.uid, email, name, dob,
+        uid: user.uid, email, name, dob, gender,
         avatar: 'https://placehold.co/100x100/fbcfe8/9d174d?text=' + encodeURIComponent(name.charAt(0).toUpperCase()),
         zodiac: '', like: '', dislike: '', dream: '',
         lovePercent: 100,
@@ -946,6 +1000,7 @@
       const email = document.getElementById('join-email').value.trim();
       const name = document.getElementById('join-name').value.trim();
       const dob = document.getElementById('join-dob').value;
+      const gender = document.getElementById('join-gender').value;
 
       const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'loveRooms', code);
       const snap = await getDoc(roomRef);
@@ -961,7 +1016,7 @@
 
       const memRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${code}_members`, user.uid);
       await setDoc(memRef, {
-        uid: user.uid, email, name, dob,
+        uid: user.uid, email, name, dob, gender,
         avatar: 'https://placehold.co/100x100/bfdbfe/1e3a8a?text=' + encodeURIComponent(name.charAt(0).toUpperCase()),
         zodiac: '', like: '', dislike: '', dream: '',
         lovePercent: 100,
@@ -1026,6 +1081,7 @@
         if (snap.exists()) {
           roomData = snap.data();
           renderHouseMarket();
+          renderPeriodTracker();
           if (scene3D) sync3DScene();
         }
       }, console.error);
@@ -1043,6 +1099,7 @@
         renderHomeProfiles();
         renderQuestsUI();
         renderCalendar();
+        renderPeriodTracker();
       }, console.error);
 
       // 3. Messages (Hộp tin nhắn)
@@ -1053,11 +1110,14 @@
         renderMessages(msgs);
 
         if (msgs.length > lastMsgCount && lastMsgCount > 0) {
-          const latest = msgs[msgs.length - 1];
-          if (latest.senderId !== user.uid) {
+          const newest = msgs[msgs.length - 1];
+          if (newest.senderId !== user.uid) {
             playTingSound();
-            document.getElementById('chat-unread-dot').classList.remove('hidden');
-            sendPushNotification("Tin nhắn mới từ người ấy", latest.type === 'text' ? latest.content : '[Hình ảnh / Ghi âm]');
+            const isChatOpen = !document.getElementById('tab-chat')?.classList.contains('hidden');
+            if (!isChatOpen) {
+              document.getElementById('chat-unread-dot')?.classList.remove('hidden');
+            }
+            sendPushNotification(partnerProfile?.name || 'Người ấy', newest.type === 'text' ? newest.content : 'Đã gửi một tệp đa phương tiện');
           }
         }
         lastMsgCount = msgs.length;
@@ -1389,6 +1449,165 @@
       }
     }
 
+    // ===================== THEO DÕI NGÀY ĐÈN ĐỎ (LINH HOẠT THEO GIỚI TÍNH) =====================
+    const symptomTips = {
+      'Đau bụng': 'Chườm túi ấm, pha nước gừng/đường nâu, hạn chế đồ lạnh nhé.',
+      'Mệt mỏi': 'Nhắc cổ nghỉ ngơi sớm, uống nhiều nước ấm và đừng thức khuya.',
+      'Khó chịu': 'Hôm nay hãy nhẹ nhàng, lắng nghe và dỗ dành cổ nhiều hơn nha.',
+      'Thèm đồ ngọt': 'Mua trà sữa ấm hoặc socola cho cổ ngay đi nào!',
+      'Bình thường': 'Hỏi thăm cổ một câu dễ thương để cổ thấy được quan tâm.'
+    };
+
+    function getDaysBetween(d1, d2) {
+      return Math.round((new Date(d2) - new Date(d1)) / 86400000);
+    }
+
+    function renderPeriodTracker() {
+      const card = document.getElementById('period-tracker-card');
+      const femalePanel = document.getElementById('period-female-panel');
+      const roleBadge = document.getElementById('period-role-badge');
+      const predBox = document.getElementById('period-prediction-box');
+      const histBox = document.getElementById('period-history-list');
+      const maleBanner = document.getElementById('male-period-banner');
+      if (!myProfile || !card) return;
+
+      const isFemale = myProfile.gender === 'female';
+      card.classList.remove('hidden');
+      roleBadge.textContent = isFemale ? 'Bạn nhập dữ liệu' : 'Theo dõi & chăm sóc';
+      femalePanel.classList.toggle('hidden', !isFemale);
+
+      const cycles = roomData?.periodCycles || [];
+      const activeCycle = cycles.find(c => !c.endDate);
+      const today = new Date().toISOString().slice(0, 10);
+
+      // Bật/tắt nút Bắt đầu & Đã kết thúc đúng trạng thái
+      const btnStart = document.getElementById('btn-period-start');
+      const btnEnd = document.getElementById('btn-period-end');
+      if (btnStart && btnEnd) {
+        btnStart.disabled = !!activeCycle;
+        btnStart.classList.toggle('opacity-50', !!activeCycle);
+        btnEnd.disabled = !activeCycle;
+        btnEnd.classList.toggle('opacity-50', !activeCycle);
+      }
+
+      // Highlight chip triệu chứng đang chọn (cho Nữ)
+      const currentSymptoms = activeCycle?.symptoms || [];
+      document.querySelectorAll('.sym-chip').forEach(btn => {
+        const active = currentSymptoms.includes(btn.dataset.sym);
+        btn.className = `sym-chip px-2.5 py-1 rounded-full text-[11px] border ${active ? 'bg-rose-500 text-white border-rose-500' : 'border-pink-200 bg-white text-gray-700'}`;
+      });
+
+      // Tính khoảng dự đoán linh hoạt (trung bình động +- 4 ngày)
+      let predText = 'Cần ít nhất 2 lần ghi nhận để tính khoảng dự đoán chu kỳ.';
+      if (activeCycle) {
+        const dayNum = Math.max(1, getDaysBetween(activeCycle.startDate, today) + 1);
+        predText = `Đang trong kỳ (Ngày ${dayNum}, bắt đầu ${activeCycle.startDate}).`;
+      } else if (cycles.length >= 2) {
+        const sorted = [...cycles].sort((a, b) => a.startDate.localeCompare(b.startDate));
+        let sumDiff = 0, count = 0;
+        for (let i = 1; i < sorted.length; i++) {
+          const d = getDaysBetween(sorted[i - 1].startDate, sorted[i].startDate);
+          if (d >= 18 && d <= 60) { sumDiff += d; count++; }
+        }
+        if (count > 0) {
+          const avg = Math.round(sumDiff / count);
+          const lastStart = sorted[sorted.length - 1].startDate;
+          const minDate = new Date(lastStart); minDate.setDate(minDate.getDate() + avg - 4);
+          const maxDate = new Date(lastStart); maxDate.setDate(maxDate.getDate() + avg + 4);
+          predText = `Dự kiến kỳ tới khoảng ${minDate.toLocaleDateString('vi-VN')} – ${maxDate.toLocaleDateString('vi-VN')} (trung bình ${avg} ngày).`;
+        }
+      }
+      predBox.textContent = predText;
+
+      // Render lịch sử chu kỳ
+      if (!cycles.length) {
+        histBox.innerHTML = '<div class="opacity-60 text-center py-2">Chưa có lịch sử chu kỳ nào</div>';
+      } else {
+        const sortedDesc = [...cycles].sort((a, b) => b.startDate.localeCompare(a.startDate));
+        histBox.innerHTML = sortedDesc.map(c => {
+          const lenText = c.endDate ? `${getDaysBetween(c.startDate, c.endDate) + 1} ngày` : 'Đang diễn ra';
+          const symText = (c.symptoms || []).length ? `• ${(c.symptoms || []).join(', ')}` : '';
+          return `
+            <div class="p-2 rounded-xl bg-pink-50/70 flex justify-between items-center gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-gray-800">${c.startDate}${c.endDate ? ' → ' + c.endDate : ''}</div>
+                <div class="text-[11px] opacity-75 truncate">${lenText} ${symText}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Banner nhắc nhẹ trên Trang chủ dành cho bạn Nam
+      if (!isFemale && activeCycle) {
+        const dayNum = Math.max(1, getDaysBetween(activeCycle.startDate, today) + 1);
+        const firstSym = (activeCycle.symptoms || [])[0];
+        const tip = symptomTips[firstSym] || 'Nhớ hỏi thăm và mua đồ ấm cho bạn gái nha!';
+        document.getElementById('male-banner-title').textContent = `Đang trong ngày đèn đỏ (Ngày ${dayNum})`;
+        document.getElementById('male-banner-desc').textContent = `${firstSym ? `Triệu chứng: ${firstSym}. ` : ''}${tip}`;
+        maleBanner.classList.remove('hidden');
+      } else {
+        maleBanner.classList.add('hidden');
+      }
+    }
+
+    // Nút Bắt đầu / Kết thúc / Chọn triệu chứng (cho Nữ)
+    document.getElementById('btn-period-start').onclick = async () => {
+      try {
+        if (!currentRoomCode || myProfile?.gender !== 'female') return;
+        const cycles = Array.isArray(roomData?.periodCycles) ? roomData.periodCycles : [];
+        if (cycles.some(c => !c.endDate)) return showToast("Chu kỳ hiện tại chưa kết thúc!");
+        const today = new Date().toISOString().slice(0, 10);
+        const nextCycles = [...cycles, { startDate: today, endDate: null, symptoms: [] }];
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'loveRooms', currentRoomCode), {
+          periodCycles: nextCycles
+        });
+        showToast("Đã ghi nhận ngày bắt đầu chu kỳ!");
+      } catch (err) {
+        console.error(err);
+        showToast("Không lưu được ngày bắt đầu, thử lại nhé.");
+      }
+    };
+
+    document.getElementById('btn-period-end').onclick = async () => {
+      try {
+        if (!currentRoomCode || myProfile?.gender !== 'female') return;
+        const cycles = Array.isArray(roomData?.periodCycles) ? roomData.periodCycles : [];
+        const idx = cycles.findIndex(c => !c.endDate);
+        if (idx === -1) return showToast("Hiện không có chu kỳ nào đang diễn ra.");
+        const today = new Date().toISOString().slice(0, 10);
+        const updated = cycles.map((c, i) => i === idx ? { ...c, endDate: today } : c);
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'loveRooms', currentRoomCode), {
+          periodCycles: updated
+        });
+        showToast("Đã ghi nhận kết thúc chu kỳ!");
+      } catch (err) {
+        console.error(err);
+        showToast("Không lưu được ngày kết thúc, thử lại nhé.");
+      }
+    };
+
+    document.querySelectorAll('.sym-chip').forEach(btn => {
+      btn.onclick = async () => {
+        try {
+          if (!currentRoomCode || myProfile?.gender !== 'female') return;
+          const cycles = Array.isArray(roomData?.periodCycles) ? roomData.periodCycles : [];
+          const idx = cycles.findIndex(c => !c.endDate);
+          if (idx === -1) return showToast("Hãy bấm 'Bắt đầu hôm nay' trước nhé!");
+          const sym = btn.dataset.sym;
+          const cur = cycles[idx].symptoms || [];
+          const nextSym = cur.includes(sym) ? cur.filter(s => s !== sym) : [...cur, sym];
+          const updated = cycles.map((c, i) => i === idx ? { ...c, symptoms: nextSym } : c);
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'loveRooms', currentRoomCode), {
+            periodCycles: updated
+          });
+        } catch (err) {
+          console.error(err);
+          showToast("Không lưu được triệu chứng, thử lại nhé.");
+        }
+      };
+    });
+
     // Cửa hàng LC & 5 Nhiệm vụ
     const shopItems = [
       { id: 'date', name: 'Hẹn hò', price: 100, icon: 'fa-heart', color: 'text-pink-500 bg-pink-50' },
@@ -1615,8 +1834,21 @@
       if (item.wall) {
         await updateDoc(roomRef, { wallColor: item.wall });
       } else if (item.pet) {
+        const currentPets = Array.isArray(roomData?.pets) ? [...roomData.pets] : (roomData?.pet?.alive ? [roomData.pet] : []);
+        if (currentPets.some(p => p.type === item.pet && p.alive)) {
+          return showToast(`Bạn đã nuôi ${item.pet === 'dog' ? 'Cún Cưng' : 'Mèo Cưng'} rồi!`);
+        }
+        currentPets.push({
+          type: item.pet,
+          name: item.pet === 'dog' ? 'Cún Cưng' : 'Mèo Cưng',
+          fedBy: [],
+          lastFedDate: new Date().toISOString().slice(0,10),
+          alive: true,
+          createdAt: Date.now()
+        });
         await updateDoc(roomRef, {
-          pet: { type: item.pet, name: item.pet === 'dog' ? 'Cún Cưng' : 'Mèo Cưng', fedBy: [], lastFedDate: new Date().toISOString().slice(0,10), alive: true, createdAt: Date.now() },
+          pets: currentPets,
+          pet: currentPets[0],
           furniture: [...new Set([...owned, id])]
         });
       } else {
@@ -1630,13 +1862,14 @@
       showToast(`Đã mua ${item.name} cho ngôi nhà chung!`);
     };
 
-    let scene3D, camera3D, renderer3D, petMesh3D, wallMeshes = [], itemMeshes = {};
-    let isDragging = false, prevX = 0, rotY = 0.6;
-    let petTail = null;
+    let scene3D, camera3D, renderer3D, wallMeshes = [], itemMeshes = {};
+    let petMeshes = {}, petTails = {}, petDirs = { dog: 1, cat: -1 };
+    let isDragging = false, prevX = 0, rotY = 0.62;
+    let activePetModalType = null;
 
     // Helper tạo nhóm có viền đổ bóng
     function createPart(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, matOpts = {}) {
-      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.05, ...matOpts });
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.08, ...matOpts });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(x, y, z);
       mesh.rotation.set(rx, ry, rz);
@@ -1650,63 +1883,77 @@
       if (scene3D || !container.clientWidth) return;
 
       scene3D = new THREE.Scene();
-      camera3D = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera3D.position.set(7.5, 5.8, 8.2);
-      camera3D.lookAt(0, 0.9, 0);
+      camera3D = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera3D.position.set(10.2, 7.2, 10.8);
+      camera3D.lookAt(0, 1.0, 0);
 
-      renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer3D.setSize(container.clientWidth, container.clientHeight);
       renderer3D.shadowMap.enabled = true;
       renderer3D.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer3D.outputEncoding = THREE.sRGBEncoding;
+      renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer3D.toneMappingExposure = 1.08;
       container.appendChild(renderer3D.domElement);
 
-      // Ánh sáng ấm áp kiểu căn hộ
-      const ambient = new THREE.AmbientLight(0xfff5eb, 0.72);
+      // Ánh sáng 3 điểm ấm áp giúp 3D sắc nét và có chiều sâu
+      const ambient = new THREE.AmbientLight(0xfff7ed, 0.68);
       scene3D.add(ambient);
-      const sun = new THREE.DirectionalLight(0xfff8e7, 0.9);
-      sun.position.set(6, 11, 7);
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.05);
+      sun.position.set(8, 14, 9);
       sun.castShadow = true;
-      sun.shadow.mapSize.width = 1024;
-      sun.shadow.mapSize.height = 1024;
+      sun.shadow.mapSize.width = 2048;
+      sun.shadow.mapSize.height = 2048;
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = 35;
+      sun.shadow.camera.left = -7;
+      sun.shadow.camera.right = 7;
+      sun.shadow.camera.top = 7;
+      sun.shadow.camera.bottom = -7;
+      sun.shadow.bias = -0.0005;
       scene3D.add(sun);
+      const rim = new THREE.DirectionalLight(0xe0f2fe, 0.4);
+      rim.position.set(-8, 6, -6);
+      scene3D.add(rim);
 
-      // Sàn gỗ + thảm tròn ấm cúng
-      const floor = createPart(new THREE.BoxGeometry(6.4, 0.25, 6.4), 0xe6c3a5, 0, -0.125, 0, 0, 0, 0, { roughness: 0.55 });
+      // Sàn gỗ rộng 8.6x8.6 + thảm tròn lớn ấm cúng
+      const floor = createPart(new THREE.BoxGeometry(8.6, 0.3, 8.6), 0xe6c3a5, 0, -0.15, 0, 0, 0, 0, { roughness: 0.48 });
       scene3D.add(floor);
-      for (let i = -2.4; i <= 2.4; i += 0.8) {
-        const plank = createPart(new THREE.BoxGeometry(6.3, 0.01, 0.03), 0xc89f7c, 0, 0.005, i);
+      for (let i = -3.6; i <= 3.6; i += 0.9) {
+        const plank = createPart(new THREE.BoxGeometry(8.5, 0.012, 0.03), 0xc89f7c, 0, 0.006, i);
         scene3D.add(plank);
       }
-      const rug = createPart(new THREE.CylinderGeometry(1.75, 1.75, 0.04, 32), 0xfce7f3, 0, 0.02, -0.2, 0, 0, 0, { roughness: 0.95 });
+      const rug = createPart(new THREE.CylinderGeometry(2.35, 2.35, 0.045, 48), 0xfce7f3, 0, 0.022, -0.25, 0, 0, 0, { roughness: 0.92 });
       scene3D.add(rug);
 
-      // 2 bức tường + Len chân tường
+      // 2 bức tường rộng + Len chân tường
       const wallColor = roomData?.wallColor || '#fce7f3';
-      const w1 = createPart(new THREE.BoxGeometry(6.4, 3.4, 0.22), wallColor, 0, 1.7, -3.1, 0, 0, 0, { roughness: 0.9 });
-      const w2 = createPart(new THREE.BoxGeometry(0.22, 3.4, 6.4), wallColor, -3.1, 1.7, 0, 0, 0, 0, { roughness: 0.9 });
+      const w1 = createPart(new THREE.BoxGeometry(8.6, 4.1, 0.25), wallColor, 0, 2.05, -4.18, 0, 0, 0, { roughness: 0.88 });
+      const w2 = createPart(new THREE.BoxGeometry(0.25, 4.1, 8.6), wallColor, -4.18, 2.05, 0, 0, 0, 0, { roughness: 0.88 });
       wallMeshes = [w1, w2];
       scene3D.add(w1, w2);
 
-      scene3D.add(createPart(new THREE.BoxGeometry(6.4, 0.22, 0.08), 0xffffff, 0, 0.11, -2.97));
-      scene3D.add(createPart(new THREE.BoxGeometry(0.08, 0.22, 6.4), 0xffffff, -2.97, 0.11, 0));
+      scene3D.add(createPart(new THREE.BoxGeometry(8.6, 0.26, 0.09), 0xffffff, 0, 0.13, -4.04));
+      scene3D.add(createPart(new THREE.BoxGeometry(0.09, 0.26, 8.6), 0xffffff, -4.04, 0.13, 0));
 
-      // Cửa sổ kính có khung & ánh nắng bên tường trái
+      // Cửa sổ kính lớn có khung & ánh nắng bên tường trái
       const winGroup = new THREE.Group();
-      winGroup.position.set(-2.95, 1.9, -0.3);
-      winGroup.add(createPart(new THREE.BoxGeometry(0.08, 1.5, 1.8), 0xffffff, 0, 0, 0));
-      winGroup.add(createPart(new THREE.BoxGeometry(0.1, 1.25, 1.55), 0xbae6fd, 0.02, 0, 0, 0, 0, 0, { emissive: 0x7dd3fc, emissiveIntensity: 0.35 }));
-      winGroup.add(createPart(new THREE.BoxGeometry(0.12, 1.3, 0.06), 0xffffff, 0.03, 0, 0));
-      winGroup.add(createPart(new THREE.BoxGeometry(0.12, 0.06, 1.6), 0xffffff, 0.03, 0, 0));
+      winGroup.position.set(-4.02, 2.3, -0.4);
+      winGroup.add(createPart(new THREE.BoxGeometry(0.09, 1.9, 2.3), 0xffffff, 0, 0, 0));
+      winGroup.add(createPart(new THREE.BoxGeometry(0.11, 1.6, 2.0), 0xbae6fd, 0.02, 0, 0, 0, 0, 0, { emissive: 0x7dd3fc, emissiveIntensity: 0.4 }));
+      winGroup.add(createPart(new THREE.BoxGeometry(0.13, 1.65, 0.07), 0xffffff, 0.03, 0, 0));
+      winGroup.add(createPart(new THREE.BoxGeometry(0.13, 0.07, 2.05), 0xffffff, 0.03, 0, 0));
       scene3D.add(winGroup);
 
       // Tranh treo tường hình trái tim bên tường sau
       const art = new THREE.Group();
-      art.position.set(0, 2.1, -2.96);
-      art.add(createPart(new THREE.BoxGeometry(1.1, 0.85, 0.06), 0xd97706, 0, 0, 0));
-      art.add(createPart(new THREE.BoxGeometry(0.95, 0.7, 0.07), 0xfff1f2, 0, 0, 0.01));
-      art.add(createPart(new THREE.SphereGeometry(0.14, 12, 12), 0xf43f5e, -0.09, 0.04, 0.05));
-      art.add(createPart(new THREE.SphereGeometry(0.14, 12, 12), 0xf43f5e, 0.09, 0.04, 0.05));
-      art.add(createPart(new THREE.ConeGeometry(0.21, 0.28, 10), 0xf43f5e, 0, -0.08, 0.05, Math.PI, 0, 0));
+      art.position.set(0, 2.55, -4.03);
+      art.add(createPart(new THREE.BoxGeometry(1.35, 1.05, 0.07), 0xd97706, 0, 0, 0));
+      art.add(createPart(new THREE.BoxGeometry(1.18, 0.88, 0.08), 0xfff1f2, 0, 0, 0.01));
+      art.add(createPart(new THREE.SphereGeometry(0.17, 16, 16), 0xf43f5e, -0.11, 0.05, 0.06));
+      art.add(createPart(new THREE.SphereGeometry(0.17, 16, 16), 0xf43f5e, 0.11, 0.05, 0.06));
+      art.add(createPart(new THREE.ConeGeometry(0.25, 0.34, 16), 0xf43f5e, 0, -0.1, 0.06, Math.PI, 0, 0));
       scene3D.add(art);
 
       // Xoay camera bằng chuột / cảm ứng
@@ -1720,11 +1967,20 @@
       });
       // Chạm Pet để cho ăn
       el.addEventListener('click', () => {
-        if (roomData?.pet?.alive) openPetModal();
+        const list = getRoomPets();
+        if (list.length) openPetModal(list[0].type);
       });
 
       sync3DScene();
       animate3D();
+    }
+
+    function getRoomPets() {
+      if (Array.isArray(roomData?.pets) && roomData.pets.length) {
+        return roomData.pets.filter(p => p.alive);
+      }
+      if (roomData?.pet?.alive) return [roomData.pet];
+      return [];
     }
 
     function sync3DScene() {
@@ -1735,147 +1991,157 @@
 
       if (own.includes('sofa') && !itemMeshes.sofa) {
         const g = new THREE.Group();
-        g.position.set(0, 0, -2.05);
-        g.add(createPart(new THREE.BoxGeometry(2.3, 0.32, 0.9), 0xf472b6, 0, 0.32, 0));
-        g.add(createPart(new THREE.BoxGeometry(2.3, 0.65, 0.24), 0xec4899, 0, 0.62, -0.35));
-        g.add(createPart(new THREE.BoxGeometry(0.22, 0.5, 0.9), 0xec4899, -1.08, 0.45, 0));
-        g.add(createPart(new THREE.BoxGeometry(0.22, 0.5, 0.9), 0xec4899, 1.08, 0.45, 0));
-        g.add(createPart(new THREE.BoxGeometry(0.42, 0.38, 0.14), 0xfde047, -0.65, 0.62, -0.18, -0.2, 0.2, 0.1));
-        g.add(createPart(new THREE.BoxGeometry(0.42, 0.38, 0.14), 0xffffff, 0.65, 0.62, -0.18, -0.2, -0.2, -0.1));
-        [[-0.95, -0.3], [0.95, -0.3], [-0.95, 0.3], [0.95, 0.3]].forEach(([x, z]) => {
-          g.add(createPart(new THREE.CylinderGeometry(0.05, 0.04, 0.2, 8), 0x78350f, x, 0.1, z));
+        g.position.set(0, 0, -2.9);
+        g.add(createPart(new THREE.BoxGeometry(2.6, 0.34, 0.98), 0xf472b6, 0, 0.34, 0));
+        g.add(createPart(new THREE.BoxGeometry(2.6, 0.72, 0.26), 0xec4899, 0, 0.68, -0.38));
+        g.add(createPart(new THREE.BoxGeometry(0.24, 0.54, 0.98), 0xec4899, -1.2, 0.48, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.24, 0.54, 0.98), 0xec4899, 1.2, 0.48, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.46, 0.4, 0.15), 0xfde047, -0.72, 0.68, -0.2, -0.2, 0.2, 0.1));
+        g.add(createPart(new THREE.BoxGeometry(0.46, 0.4, 0.15), 0xffffff, 0.72, 0.68, -0.2, -0.2, -0.2, -0.1));
+        [[-1.08, -0.34], [1.08, -0.34], [-1.08, 0.34], [1.08, 0.34]].forEach(([x, z]) => {
+          g.add(createPart(new THREE.CylinderGeometry(0.055, 0.045, 0.22, 12), 0x78350f, x, 0.11, z));
         });
         scene3D.add(g); itemMeshes.sofa = g;
       }
 
       if (own.includes('table') && !itemMeshes.table) {
         const g = new THREE.Group();
-        g.position.set(0, 0, -0.45);
-        g.add(createPart(new THREE.BoxGeometry(1.45, 0.08, 0.8), 0xd97706, 0, 0.42, 0));
-        [[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]].forEach(([x, z]) => {
-          g.add(createPart(new THREE.CylinderGeometry(0.045, 0.035, 0.42, 8), 0x92400e, x, 0.21, z));
+        g.position.set(0, 0, -0.65);
+        g.add(createPart(new THREE.BoxGeometry(1.65, 0.09, 0.9), 0xd97706, 0, 0.44, 0));
+        [[-0.68, -0.34], [0.68, -0.34], [-0.68, 0.34], [0.68, 0.34]].forEach(([x, z]) => {
+          g.add(createPart(new THREE.CylinderGeometry(0.05, 0.04, 0.44, 12), 0x92400e, x, 0.22, z));
         });
-        g.add(createPart(new THREE.CylinderGeometry(0.07, 0.055, 0.12, 12), 0xffffff, -0.35, 0.52, 0.05));
-        g.add(createPart(new THREE.CylinderGeometry(0.08, 0.06, 0.2, 12), 0xfbcfe8, 0.3, 0.56, -0.05));
-        g.add(createPart(new THREE.SphereGeometry(0.11, 10, 10), 0xf43f5e, 0.3, 0.72, -0.05));
+        g.add(createPart(new THREE.CylinderGeometry(0.08, 0.06, 0.14, 16), 0xffffff, -0.4, 0.55, 0.06));
+        g.add(createPart(new THREE.CylinderGeometry(0.09, 0.065, 0.22, 16), 0xfbcfe8, 0.34, 0.59, -0.06));
+        g.add(createPart(new THREE.SphereGeometry(0.12, 14, 14), 0xf43f5e, 0.34, 0.77, -0.06));
         scene3D.add(g); itemMeshes.table = g;
       }
 
       if (own.includes('tv') && !itemMeshes.tv) {
         const g = new THREE.Group();
-        g.position.set(0, 0, 2.3);
-        g.add(createPart(new THREE.BoxGeometry(2.0, 0.42, 0.5), 0xb45309, 0, 0.21, 0));
-        g.add(createPart(new THREE.BoxGeometry(0.45, 0.06, 0.25), 0x374151, 0, 0.45, 0));
-        g.add(createPart(new THREE.BoxGeometry(0.12, 0.22, 0.1), 0x374151, 0, 0.58, 0));
-        g.add(createPart(new THREE.BoxGeometry(1.6, 0.95, 0.08), 0x111827, 0, 1.08, 0));
-        g.add(createPart(new THREE.BoxGeometry(1.48, 0.83, 0.09), 0x1e293b, 0, 1.08, -0.01, 0, 0, 0, { roughness: 0.2 }));
-        g.add(createPart(new THREE.BoxGeometry(0.22, 0.35, 0.2), 0x1f2937, -0.95, 0.6, 0));
-        g.add(createPart(new THREE.BoxGeometry(0.22, 0.35, 0.2), 0x1f2937, 0.95, 0.6, 0));
+        g.position.set(0, 0, 3.05);
+        g.add(createPart(new THREE.BoxGeometry(2.3, 0.46, 0.55), 0xb45309, 0, 0.23, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.5, 0.07, 0.28), 0x374151, 0, 0.49, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.14, 0.25, 0.11), 0x374151, 0, 0.64, 0));
+        g.add(createPart(new THREE.BoxGeometry(1.9, 1.1, 0.09), 0x111827, 0, 1.22, 0));
+        g.add(createPart(new THREE.BoxGeometry(1.76, 0.96, 0.1), 0x1e293b, 0, 1.22, -0.01, 0, 0, 0, { roughness: 0.18 }));
+        g.add(createPart(new THREE.BoxGeometry(0.24, 0.4, 0.22), 0x1f2937, -1.12, 0.66, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.24, 0.4, 0.22), 0x1f2937, 1.12, 0.66, 0));
         scene3D.add(g); itemMeshes.tv = g;
       }
 
       if (own.includes('plant') && !itemMeshes.plant) {
         const g = new THREE.Group();
-        g.position.set(-2.3, 0, -2.2);
-        g.add(createPart(new THREE.CylinderGeometry(0.32, 0.24, 0.45, 14), 0xf97316, 0, 0.225, 0));
-        g.add(createPart(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 14), 0x451a03, 0, 0.44, 0));
-        g.add(createPart(new THREE.CylinderGeometry(0.05, 0.07, 0.7, 8), 0x78350f, 0, 0.75, 0));
-        g.add(createPart(new THREE.DodecahedronGeometry(0.36, 0), 0x10b981, 0, 1.15, 0));
-        g.add(createPart(new THREE.DodecahedronGeometry(0.24, 0), 0x059669, 0.22, 1.02, 0.15));
-        g.add(createPart(new THREE.DodecahedronGeometry(0.22, 0), 0x34d399, -0.2, 1.28, -0.1));
+        g.position.set(-3.15, 0, -3.0);
+        g.add(createPart(new THREE.CylinderGeometry(0.36, 0.27, 0.5, 18), 0xf97316, 0, 0.25, 0));
+        g.add(createPart(new THREE.CylinderGeometry(0.31, 0.31, 0.04, 18), 0x451a03, 0, 0.49, 0));
+        g.add(createPart(new THREE.CylinderGeometry(0.055, 0.075, 0.8, 12), 0x78350f, 0, 0.85, 0));
+        g.add(createPart(new THREE.DodecahedronGeometry(0.42, 1), 0x10b981, 0, 1.32, 0));
+        g.add(createPart(new THREE.DodecahedronGeometry(0.28, 1), 0x059669, 0.26, 1.18, 0.16));
+        g.add(createPart(new THREE.DodecahedronGeometry(0.26, 1), 0x34d399, -0.24, 1.46, -0.12));
         scene3D.add(g); itemMeshes.plant = g;
       }
 
       if (own.includes('piano') && !itemMeshes.piano) {
         const g = new THREE.Group();
-        g.position.set(-2.3, 0, 1.4);
+        g.position.set(-3.15, 0, 1.9);
         g.rotation.y = Math.PI / 2;
-        g.add(createPart(new THREE.BoxGeometry(1.3, 0.95, 0.5), 0x111827, 0, 0.475, -0.1));
-        g.add(createPart(new THREE.BoxGeometry(1.22, 0.1, 0.28), 0xffffff, 0, 0.56, 0.22));
-        for (let i = -0.48; i <= 0.48; i += 0.16) {
-          g.add(createPart(new THREE.BoxGeometry(0.06, 0.12, 0.16), 0x000000, i, 0.6, 0.18));
+        g.add(createPart(new THREE.BoxGeometry(1.45, 1.05, 0.55), 0x111827, 0, 0.525, -0.1));
+        g.add(createPart(new THREE.BoxGeometry(1.36, 0.11, 0.3), 0xffffff, 0, 0.62, 0.24));
+        for (let i = -0.54; i <= 0.54; i += 0.18) {
+          g.add(createPart(new THREE.BoxGeometry(0.065, 0.13, 0.18), 0x000000, i, 0.66, 0.2));
         }
-        g.add(createPart(new THREE.BoxGeometry(0.55, 0.36, 0.32), 0x78350f, 0, 0.18, 0.65));
+        g.add(createPart(new THREE.BoxGeometry(0.62, 0.4, 0.36), 0x78350f, 0, 0.2, 0.72));
         scene3D.add(g); itemMeshes.piano = g;
       }
 
       if (own.includes('petbed') && !itemMeshes.petbed) {
         const g = new THREE.Group();
-        g.position.set(1.9, 0, 1.5);
-        g.add(createPart(new THREE.TorusGeometry(0.45, 0.14, 12, 24), 0xfbbf24, 0, 0.14, 0, Math.PI / 2, 0, 0));
-        g.add(createPart(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 20), 0xfef3c7, 0, 0.06, 0));
+        g.position.set(2.55, 0, 2.0);
+        g.add(createPart(new THREE.TorusGeometry(0.55, 0.16, 16, 32), 0xfbbf24, 0, 0.16, 0, Math.PI / 2, 0, 0));
+        g.add(createPart(new THREE.CylinderGeometry(0.5, 0.5, 0.09, 28), 0xfef3c7, 0, 0.07, 0));
         scene3D.add(g); itemMeshes.petbed = g;
       }
 
       if (own.includes('xmas') && !itemMeshes.xmas) {
         const g = new THREE.Group();
-        g.position.set(2.2, 0, -2.1);
-        g.add(createPart(new THREE.CylinderGeometry(0.14, 0.16, 0.35, 10), 0x78350f, 0, 0.175, 0));
-        g.add(createPart(new THREE.ConeGeometry(0.75, 0.9, 10), 0x15803d, 0, 0.7, 0));
-        g.add(createPart(new THREE.ConeGeometry(0.58, 0.8, 10), 0x16a34a, 0, 1.2, 0));
-        g.add(createPart(new THREE.ConeGeometry(0.4, 0.65, 10), 0x22c55e, 0, 1.65, 0));
-        g.add(createPart(new THREE.OctahedronGeometry(0.16, 0), 0xfacc15, 0, 2.08, 0, 0, 0, 0, { emissive: 0xfacc15, emissiveIntensity: 0.5 }));
-        [[0.4, 0.6, 0.25, 0xef4444], [-0.35, 0.75, 0.3, 0xfacc15], [0.22, 1.2, 0.28, 0x3b82f6], [-0.25, 1.15, -0.22, 0xef4444]].forEach(([x, y, z, c]) => {
-          g.add(createPart(new THREE.SphereGeometry(0.08, 10, 10), c, x, y, z));
+        g.position.set(3.0, 0, -2.9);
+        g.add(createPart(new THREE.CylinderGeometry(0.16, 0.18, 0.4, 14), 0x78350f, 0, 0.2, 0));
+        g.add(createPart(new THREE.ConeGeometry(0.86, 1.05, 16), 0x15803d, 0, 0.82, 0));
+        g.add(createPart(new THREE.ConeGeometry(0.68, 0.92, 16), 0x16a34a, 0, 1.38, 0));
+        g.add(createPart(new THREE.ConeGeometry(0.46, 0.75, 16), 0x22c55e, 0, 1.9, 0));
+        g.add(createPart(new THREE.OctahedronGeometry(0.18, 0), 0xfacc15, 0, 2.38, 0, 0, 0, 0, { emissive: 0xfacc15, emissiveIntensity: 0.6 }));
+        [[0.46, 0.7, 0.28, 0xef4444], [-0.4, 0.85, 0.34, 0xfacc15], [0.26, 1.38, 0.32, 0x3b82f6], [-0.28, 1.32, -0.26, 0xef4444]].forEach(([x, y, z, c]) => {
+          g.add(createPart(new THREE.SphereGeometry(0.09, 14, 14), c, x, y, z));
         });
         scene3D.add(g); itemMeshes.xmas = g;
       }
 
       if (own.includes('mai') && !itemMeshes.mai) {
         const g = new THREE.Group();
-        g.position.set(2.2, 0, -0.8);
-        g.add(createPart(new THREE.CylinderGeometry(0.32, 0.22, 0.4, 12), 0xdc2626, 0, 0.2, 0));
-        g.add(createPart(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 8), 0x573318, 0, 0.85, 0));
-        g.add(createPart(new THREE.CylinderGeometry(0.03, 0.04, 0.6, 8), 0x573318, 0.22, 1.15, 0, 0, 0, -0.7));
-        g.add(createPart(new THREE.CylinderGeometry(0.03, 0.04, 0.55, 8), 0x573318, -0.2, 1.05, 0.1, 0.2, 0, 0.7));
-        [[0, 1.45, 0], [0.38, 1.32, 0.05], [-0.32, 1.22, 0.12], [0.15, 1.28, -0.2], [-0.15, 1.38, -0.15], [0.25, 1.05, 0.2], [-0.2, 0.95, -0.15]].forEach(([x, y, z]) => {
-          g.add(createPart(new THREE.SphereGeometry(0.11, 8, 8), 0xfacc15, x, y, z, 0, 0, 0, { emissive: 0xfde047, emissiveIntensity: 0.25 }));
+        g.position.set(3.0, 0, -1.0);
+        g.add(createPart(new THREE.CylinderGeometry(0.36, 0.25, 0.45, 16), 0xdc2626, 0, 0.225, 0));
+        g.add(createPart(new THREE.CylinderGeometry(0.065, 0.09, 1.25, 12), 0x573318, 0, 0.95, 0));
+        g.add(createPart(new THREE.CylinderGeometry(0.035, 0.045, 0.7, 10), 0x573318, 0.26, 1.3, 0, 0, 0, -0.7));
+        g.add(createPart(new THREE.CylinderGeometry(0.035, 0.045, 0.62, 10), 0x573318, -0.24, 1.18, 0.12, 0.2, 0, 0.7));
+        [[0, 1.65, 0], [0.44, 1.5, 0.06], [-0.38, 1.38, 0.14], [0.18, 1.45, -0.22], [-0.18, 1.58, -0.18], [0.28, 1.2, 0.22], [-0.22, 1.08, -0.18]].forEach(([x, y, z]) => {
+          g.add(createPart(new THREE.SphereGeometry(0.12, 12, 12), 0xfacc15, x, y, z, 0, 0, 0, { emissive: 0xfde047, emissiveIntensity: 0.28 }));
         });
         scene3D.add(g); itemMeshes.mai = g;
       }
 
-      if (roomData.pet?.alive && !petMesh3D) {
-        const isDog = roomData.pet.type === 'dog';
+      // Render đồng thời cả Cún và Mèo nếu đã nhận nuôi
+      getRoomPets().forEach((pet) => {
+        if (petMeshes[pet.type]) return;
+        const isDog = pet.type === 'dog';
         const mainColor = isDog ? 0xd97706 : 0x9ca3af;
         const g = new THREE.Group();
-        g.add(createPart(new THREE.BoxGeometry(0.42, 0.34, 0.62), mainColor, 0, 0.3, 0));
-        g.add(createPart(new THREE.BoxGeometry(0.36, 0.32, 0.32), mainColor, 0, 0.52, 0.36));
-        g.add(createPart(new THREE.ConeGeometry(0.08, 0.18, 6), mainColor, -0.12, 0.72, 0.36, 0, 0, 0.2));
-        g.add(createPart(new THREE.ConeGeometry(0.08, 0.18, 6), mainColor, 0.12, 0.72, 0.36, 0, 0, -0.2));
-        g.add(createPart(new THREE.SphereGeometry(0.035, 8, 8), 0x111827, -0.09, 0.55, 0.52));
-        g.add(createPart(new THREE.SphereGeometry(0.035, 8, 8), 0x111827, 0.09, 0.55, 0.52));
-        g.add(createPart(new THREE.SphereGeometry(0.04, 8, 8), 0x000000, 0, 0.48, 0.54));
-        [[-0.14, -0.18], [0.14, -0.18], [-0.14, 0.18], [0.14, 0.18]].forEach(([x, z]) => {
-          g.add(createPart(new THREE.CylinderGeometry(0.06, 0.055, 0.2, 8), mainColor, x, 0.1, z));
+        g.add(createPart(new THREE.BoxGeometry(0.46, 0.36, 0.68), mainColor, 0, 0.32, 0));
+        g.add(createPart(new THREE.BoxGeometry(0.38, 0.34, 0.34), mainColor, 0, 0.56, 0.38));
+        g.add(createPart(new THREE.ConeGeometry(0.09, 0.2, 10), mainColor, -0.13, 0.78, 0.38, 0, 0, 0.2));
+        g.add(createPart(new THREE.ConeGeometry(0.09, 0.2, 10), mainColor, 0.13, 0.78, 0.38, 0, 0, -0.2));
+        g.add(createPart(new THREE.SphereGeometry(0.038, 12, 12), 0x111827, -0.095, 0.59, 0.55));
+        g.add(createPart(new THREE.SphereGeometry(0.038, 12, 12), 0x111827, 0.095, 0.59, 0.55));
+        g.add(createPart(new THREE.SphereGeometry(0.042, 12, 12), 0x000000, 0, 0.52, 0.57));
+        [[-0.15, -0.2], [0.15, -0.2], [-0.15, 0.2], [0.15, 0.2]].forEach(([x, z]) => {
+          g.add(createPart(new THREE.CylinderGeometry(0.065, 0.055, 0.22, 12), mainColor, x, 0.11, z));
         });
-        petTail = createPart(new THREE.CylinderGeometry(0.04, 0.03, 0.28, 8), mainColor, 0, 0.42, -0.38, -0.8, 0, 0);
-        g.add(petTail);
+        const tail = createPart(new THREE.CylinderGeometry(0.042, 0.032, 0.32, 12), mainColor, 0, 0.45, -0.42, -0.8, 0, 0);
+        g.add(tail);
 
-        g.position.set(0.5, 0, 0.5);
+        g.position.set(isDog ? 0.6 : -0.6, 0, isDog ? 0.8 : 1.55);
         scene3D.add(g);
-        petMesh3D = g;
-      }
+        petMeshes[pet.type] = g;
+        petTails[pet.type] = tail;
+      });
     }
 
-    let petDir = 1, tailTick = 0;
+    let tailTick = 0;
     function animate3D() {
       requestAnimationFrame(animate3D);
       if (!renderer3D) return;
-      camera3D.position.x = Math.sin(rotY) * 9.5;
-      camera3D.position.z = Math.cos(rotY) * 9.5;
-      camera3D.lookAt(0, 0.9, 0);
-      if (petMesh3D) {
-        petMesh3D.position.x += 0.012 * petDir;
-        petMesh3D.rotation.y = petDir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        if (petMesh3D.position.x > 1.7 || petMesh3D.position.x < -1.7) petDir *= -1;
-        tailTick += 0.25;
-        if (petTail) petTail.rotation.z = Math.sin(tailTick) * 0.45;
-      }
+      camera3D.position.x = Math.sin(rotY) * 12.6;
+      camera3D.position.z = Math.cos(rotY) * 12.6;
+      camera3D.lookAt(0, 1.0, 0);
+      tailTick += 0.25;
+
+      Object.keys(petMeshes).forEach((type) => {
+        const mesh = petMeshes[type];
+        const speed = type === 'dog' ? 0.015 : 0.011;
+        mesh.position.x += speed * (petDirs[type] || 1);
+        mesh.rotation.y = (petDirs[type] || 1) > 0 ? Math.PI / 2 : -Math.PI / 2;
+        if (mesh.position.x > 2.3 || mesh.position.x < -2.3) petDirs[type] = -(petDirs[type] || 1);
+        if (petTails[type]) petTails[type].rotation.z = Math.sin(tailTick + (type === 'cat' ? 1.5 : 0)) * 0.45;
+      });
+
       renderer3D.render(scene3D, camera3D);
     }
 
-    function openPetModal() {
-      const pet = roomData.pet;
+    function openPetModal(petType) {
+      const list = getRoomPets();
+      if (!list.length) return;
+      const pet = list.find(p => p.type === petType) || list[0];
+      activePetModalType = pet.type;
       const today = new Date().toISOString().slice(0, 10);
       const fed = pet.lastFedDate === today ? (pet.fedBy || []) : [];
       const pct = Math.min(100, fed.length * 50);
@@ -1892,11 +2158,15 @@
 
       document.getElementById('btn-feed-pet').onclick = async () => {
         if (fed.includes(user.uid)) return showToast("Hôm nay bạn đã cho bé ăn rồi!");
+        const updatedPets = list.map(p => p.type === activePetModalType
+          ? { ...p, fedBy: [...fed, user.uid], lastFedDate: today }
+          : p
+        );
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'loveRooms', currentRoomCode), {
-          'pet.fedBy': [...fed, user.uid],
-          'pet.lastFedDate': today
+          pets: updatedPets,
+          pet: updatedPets[0]
         });
-        showToast("Đã cho bé ăn (+50% no)!");
+        showToast(`Đã cho ${pet.name} ăn (+50% no)!`);
         modal.classList.add('hidden');
       };
     }
@@ -1923,6 +2193,3 @@
   </script>
 </body>
 </html>
-
-
-
